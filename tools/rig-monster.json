@@ -301,7 +301,11 @@
     160
    ]
   ],
-  "tall": 0.72
+  "tall": 0.72,
+  "foot": [
+   190,
+   311
+  ]
  },
  "evergreen_dragon": {
   "tmpl": "quad",
@@ -418,6 +422,192 @@
    "head": [
     197,
     189
+   ]
+  }
+ },
+ "girl_draco": {
+  "tmpl": "robed",
+  "mouths": [
+   [
+    "head",
+    177,
+    162
+   ]
+  ],
+  "pivot": {
+   "arm_m": [
+    172,
+    183
+   ],
+   "arm_o": [
+    212,
+    185
+   ]
+  }
+ },
+ "girl_pegasus": {
+  "tmpl": "robed",
+  "two": false,
+  "pivot": {
+   "arm_m": [
+    182,
+    188
+   ],
+   "arm_o": [
+    257,
+    191
+   ],
+   "weapon": [
+    118,
+    178
+   ]
+  }
+ },
+ "girl_gemini": {
+  "tmpl": "blob"
+ },
+ "girl_elder_dragon": {
+  "mouths": [
+   [
+    "head",
+    160,
+    183
+   ]
+  ],
+  "foot": [
+   188,
+   376
+  ],
+  "pivot": {
+   "arm_m": [
+    157,
+    228
+   ],
+   "arm_o": [
+    214,
+    228
+   ]
+  }
+ },
+ "girl_evergreen_dragon": {
+  "mouths": [
+   [
+    "head",
+    153,
+    182
+   ]
+  ],
+  "foot": [
+   193,
+   368
+  ],
+  "pivot": {
+   "arm_m": [
+    153,
+    213
+   ],
+   "arm_o": [
+    232,
+    228
+   ]
+  }
+ },
+ "girl_frostfire_dragon": {
+  "mouths": [
+   [
+    "arm_m",
+    96,
+    207
+   ],
+   [
+    "head",
+    158,
+    183
+   ]
+  ],
+  "foot": [
+   181,
+   364
+  ],
+  "pivot": {
+   "arm_m": [
+    157,
+    205
+   ],
+   "arm_o": [
+    214,
+    221
+   ]
+  }
+ },
+ "girl_sky_dragon": {
+  "mouths": [
+   [
+    "head",
+    156,
+    187
+   ]
+  ],
+  "foot": [
+   188,
+   375
+  ],
+  "pivot": {
+   "arm_m": [
+    152,
+    227
+   ],
+   "arm_o": [
+    217,
+    223
+   ]
+  }
+ },
+ "girl_leo": {
+  "foot": [
+   185,
+   345
+  ],
+  "pivot": {
+   "arm_m": [
+    170,
+    192
+   ],
+   "arm_o": [
+    207,
+    205
+   ]
+  }
+ },
+ "girl_orion": {
+  "foot": [
+   209,
+   327
+  ],
+  "pivot": {
+   "arm_m": [
+    177,
+    200
+   ],
+   "weapon": [
+    131,
+    193
+   ]
+  }
+ },
+ "girl_taurus": {
+  "foot": [
+   195,
+   325
+  ],
+  "pivot": {
+   "arm_m": [
+    180,
+    194
+   ],
+   "arm_o": [
+    222,
+    206
    ]
   }
  }

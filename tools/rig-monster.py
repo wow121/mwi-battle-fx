@@ -360,6 +360,11 @@ inside = lambda m: (m & shrink(sil, 3)).sum() / max(1, m.sum())
 foot_y = int(np.where(fg)[0].max())
 fx = np.where(fg & (yy > foot_y - 12))[1]
 foot = [int(np.median(fx)), foot_y]
+# (rig-monster.json "foot": where the lowest thing is a tail's loop out to one side, not the feet: its height, h, stays)
+low_y = foot_y
+if OVER.get("foot"):
+    foot = [int(v) for v in OVER["foot"]]
+    foot_y = foot[1]
 ty, tx = np.where(trunk_full)
 pivots = {}
 # hips: the trunk's bottom centre, a little up (a beast's: above its back legs, so it rears on them)
@@ -526,7 +531,7 @@ for k, c in enumerate(floats):
     z[n] = 7
     pix[n] = (c, im)
 # (its height leaves out what floats above it)
-rig = {"foot": foot, "h": int(foot_y - np.where(fg & ~mask["float"])[0].min()) if not QUAD else int(max(foot_y - np.where(fg)[0].min(), 0.6 * H)), "tmpl": OVER.get("tmpl", A.tmpl), "crumble": bool(OVER.get("crumble", False)), "parts": {}}
+rig = {"foot": foot, "h": int(low_y - np.where(fg & ~mask["float"])[0].min()) if not QUAD else int(max(low_y - np.where(fg)[0].min(), 0.6 * H)), "tmpl": OVER.get("tmpl", A.tmpl), "crumble": bool(OVER.get("crumble", False)), "parts": {}}
 if two:
     rig["two"] = True
 # a flier hangs this far (in heights) above the ground

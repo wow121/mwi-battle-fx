@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         牛牛动起来（开发版）
 // @namespace    mwi-battle-fx
-// @version      0.21.97
+// @version      0.21.98
 // @license      MIT
 // @description  银河奶牛放置（开发版，带动画测试、生活测试面板和录制工具）：战斗换成杀戮尖塔式侧视舞台；生活技能浮动小窗动画；公会生活试炼与迷宫生活房间专属动画。只读游戏消息，不改游戏数据；立绘从素材 CDN 加载。
 // @match        https://www.milkywayidle.com/*
@@ -8236,7 +8236,7 @@ void main(){
     // the wrist turns the weapon to its own; a two-handed weapon (rig.json two) keeps its grip, the arms turn it to its
     // direction together. Parts on the torso turn with it, and the torso's forward lean is the other way round from
     // theirs: its lean is added back so a direction stays one on the ground (the legs stay planted, except in a fall).
-    const STILL_BOW = new Set(["girl_pyre_hunter", "girl_shadow_archer", "girl_centaur_archer", "girl_brine_marksman", "girl_frost_sniper", "girl_gobo_shooty"])
+    const STILL_BOW = new Set(["girl_pyre_hunter", "girl_shadow_archer", "girl_centaur_archer", "girl_brine_marksman", "girl_frost_sniper", "girl_gobo_shooty", "girl_pegasus"])
     function monsterActions(id, def) {
       const tmpl = def.tmpl
       if (!MT[tmpl] || ACTIONS[id]?.__tmpl) return
@@ -10318,9 +10318,9 @@ void main(){
     // claws: three cuts side by side
     const claws = (x, y, r, dir, color) => [-1, 0, 1].forEach(k => slashArc(x + dir * k * r * 0.12, y + k * r * 0.22, r, dir, color, { tilt: 0.5, width: 0.6, dur: 280 }))
     // a magic circle turning flat on the ground under a caster: rings, ticks, a six-pointed star, in its element's colour
-    function circle(a, element, dur) {
+    function circle(a, element, dur, h = a.h) {
       const color = typeof element === "number" ? element : (ELEM_COL[element] ?? 0xffe680)
-      const R = a.h * 0.75
+      const R = h * 0.75
       const c = new P.Container()
       c.position.set(a.x0 + (a.dash || 0), a.y0)
       c.scale.set(1, 0.32)
@@ -10799,7 +10799,8 @@ void main(){
       const k = textK()
       const tx = new P.Text({ text, style: { fontFamily: "sans-serif", fontSize: 22 * k, fontWeight: "900", fill: new P.Color(color).toHex(), stroke: { color: "#000", width: 5 * k }, dropShadow: { color: "#000", blur: 6 * k, distance: 0, alpha: 0.9 } } })
       tx.anchor.set(0.5)
-      const y = a.y0 - a.h * 1.25
+      // (a tall monster girl's would stick out of the top, under the corner buttons)
+      const y = Math.max(a.y0 - a.h * 1.25, 44 + 14 * k)
       tx.position.set(a.x0, y)
       textLayer.addChild(tx)
       tween(1000, p => {
@@ -11767,6 +11768,8 @@ void main(){
     const BREATH = { elder_dragon: [0x9a2cff, 0xffa52a], frostfire_dragon: [0x2a9cff, 0xff5414], evergreen_dragon: [0x12cc84, 0xa8f060], sky_dragon: [0x2a8cff, 0x9adcff], draco: [0xff5a1a, 0xffb830] }
     const breathCol = a => BREATH[String(a.kind || "").replace(/^girl_/, "")] || [0x9a50ff, 0xff7ac8]
     const CHARGE_MS = 5000
+    // (a monster girl stands about twice as tall in the same box: her charge kept to the box, or it hides her and her neighbours)
+    const chgH = a => (a.side === "m" ? Math.min(a.h, (a.box || a.h) * 0.8) : a.h)
     function chargeFrame(a, t) {
       const key = shortId(a.u?.ability)
       const broken = isStunned(a, t) || !!a.u?.stunned || !!a.u?.silenced
@@ -11823,7 +11826,7 @@ void main(){
         if (c.destroyed || !T) return
         c.position.set(T.x, T.y)
         c.rotation = t / 420
-        c.scale.set((a.h / dot.width) * (0.22 + 0.5 * p) * (1 + 0.1 * Math.sin(t / (90 - 40 * p))))
+        c.scale.set((chgH(a) / dot.width) * (0.22 + 0.5 * p) * (1 + 0.1 * Math.sin(t / (90 - 40 * p))))
         if (Math.random() < 0.35 + 0.5 * p) {
           const an = Math.random() * Math.PI * 2
           const r = a.h * (0.4 + Math.random() * 0.45)
@@ -11834,8 +11837,8 @@ void main(){
       if (p > 0.6) a.jig = Math.max(a.jig, 0.12 + 0.2 * p)
       if (t < C.next) return
       C.next = t + 1100
-      circle(a, C.cols[0], 1400)
-      for (const T of at) light(T.x, T.y, C.cols[0], a.h * (0.5 + 0.6 * p), 1000, 0.6 + 0.6 * p)
+      circle(a, C.cols[0], 1400, chgH(a))
+      for (const T of at) light(T.x, T.y, C.cols[0], chgH(a) * (0.5 + 0.6 * p), 1000, 0.6 + 0.6 * p)
       // 流星雨: stars wink overhead, and marks open under the foes it is going to fall on
       if (C.key === "meteor_shower") {
         for (const b of units[a.side === "p" ? "m" : "p"]) if (!b.dead) ripple(b.x0, b.y0, b.h * 0.8, C.cols[0], { n: 2, dur: 900, gap: 200 })
@@ -11868,6 +11871,8 @@ void main(){
         if (p >= 1 || src.dead) return c.destroy(GONE)
         const A = mouth()
         const B = mid(a)
+        // (two breaths: one a little above the other, or their colours mix to white on the way)
+        if (!solo) B.y += (k ? -0.22 : 0.22) * a.h
         const ang = Math.atan2(B.y - A.y, B.x - A.x)
         const L2 = Math.hypot(B.x - A.x, B.y - A.y)
         c.position.set(A.x, A.y)

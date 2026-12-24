@@ -1,0 +1,156 @@
+{
+ "foot": [
+  188,
+  375
+ ],
+ "h": 346,
+ "tmpl": "biped",
+ "crumble": false,
+ "parts": {
+  "torso": {
+   "img": "torso.webp",
+   "pivot": [
+    88,
+    230
+   ],
+   "at": [
+    187,
+    292
+   ],
+   "z": 3,
+   "sign": -1
+  },
+  "arm_m": {
+   "img": "arm_m.webp",
+   "pivot": [
+    69,
+    21
+   ],
+   "at": [
+    152,
+    227
+   ],
+   "z": 6,
+   "parent": "torso",
+   "aim": 94,
+   "sign": 1
+  },
+  "arm_o": {
+   "img": "arm_o.webp",
+   "pivot": [
+    11,
+    10
+   ],
+   "at": [
+    217,
+    223
+   ],
+   "z": 6,
+   "parent": "torso",
+   "aim": -57,
+   "sign": 1
+  },
+  "head": {
+   "img": "head.webp",
+   "pivot": [
+    85,
+    102
+   ],
+   "at": [
+    184,
+    164
+   ],
+   "z": 4,
+   "parent": "torso"
+  },
+  "leg_f": {
+   "img": "leg_f.webp",
+   "pivot": [
+    55,
+    2
+   ],
+   "at": [
+    144,
+    290
+   ],
+   "z": 1,
+   "parent": "torso",
+   "sign": 1
+  },
+  "leg_b": {
+   "img": "leg_b.webp",
+   "pivot": [
+    18,
+    2
+   ],
+   "at": [
+    233,
+    308
+   ],
+   "z": 0,
+   "parent": "torso",
+   "sign": 1
+  },
+  "wing_f1": {
+   "img": "wing_f1.webp",
+   "pivot": [
+    13,
+    137
+   ],
+   "at": [
+    245,
+    165
+   ],
+   "z": 1.0,
+   "parent": "torso",
+   "sign": 1,
+   "wing": 0.7,
+   "wamp": 14,
+   "wper": 110
+  },
+  "wing_f2": {
+   "img": "wing_f2.webp",
+   "pivot": [
+    84,
+    112
+   ],
+   "at": [
+    112,
+    140
+   ],
+   "z": 1.1,
+   "parent": "torso",
+   "sign": 1,
+   "wing": 0.7,
+   "wamp": 14,
+   "wper": 110
+  },
+  "tail_f1": {
+   "img": "tail_f1.webp",
+   "pivot": [
+    12,
+    19
+   ],
+   "at": [
+    259,
+    290
+   ],
+   "z": 1.0,
+   "parent": "torso",
+   "sign": -1,
+   "sway": 3.3,
+   "ch": "tail",
+   "amp": 8,
+   "per": 420
+  }
+ },
+ "lie": 0.256,
+ "res": 2,
+ "mouths": [
+  [
+   "head",
+   156,
+   187
+  ]
+ ]
+}

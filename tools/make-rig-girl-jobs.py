@@ -6,6 +6,8 @@ Three references per monster:
   2  <raw>/rig/girl/lao/<id>.png: the design (hair, ears, horns, outfit, colours), from the userscript 娘化怪物换皮
      (greasyfork 538533 by LaoTY, MIT); the pictures stay in the raw folder, never in the repo
   3  the player chibi base (<raw>/rig/pl2/sheets/base_a.png), mirrored to face left: proportions and art style
+A monster without a design in lao/ (the ones added on 2026-12-23) is designed by its note in hints.tsv instead, reference 2
+then being one of our own finished girls (STYLE), for the art style only.
 phase idle -> <raw>/rig/girl/sheets/<id>_idle.png; tools/rig-girl-idle.py keys and frames it into <raw>/rig/girl/idle/<id>.png
 usage: make-rig-girl-jobs.py <raw_dir> <id> ...
 A monster Codex keeps getting wrong takes a note of its own from <raw_dir>/rig/girl/hints.tsv (id, phase, note).
@@ -33,6 +35,22 @@ PROMPT = (
     "Background: perfectly flat {bg} everywhere outside her. No text, no shadow, no floor, no frame. Do not use {bg} on her.\n"
     "Output: square, same framing as image 1.\n"
 )
+OWN = (
+    "Use your image generation tool to create ONE image, then reply with the absolute path of the saved PNG and nothing else.\n\n"
+    "Reference image 1 is a monster from a 2D battle game (flat vector art, soft cel shading, no black outlines) facing LEFT. "
+    "Reference image 2 is a FINISHED monster girl of the same game, made from ANOTHER monster: it shows the art style, the face style, the "
+    "chibi proportions, the size and the finish to match exactly, NOT the design. Reference image 3 is the game's chibi body type, facing LEFT.\n"
+    "Task: design and draw the monster of image 1 as a monster girl in the style of image 2: a grown-up adult woman in the game's chibi "
+    "proportions, who is at once recognised as the monster of image 1 by its colours and features (the design is given below).\n"
+    "{pose}"
+    "Both arms clearly apart from the body with a gap between arm and body, both legs apart and both feet visible, like image 3.\n"
+    "She is fully clothed in a modest, dignified outfit covering chest, belly and hips, with sleeves or armour and leggings, tights or tall "
+    "boots; nothing revealing. A friendly heroic game character.\n"
+    "Everything of her, with horns, wings and tail, lies inside the picture with a margin; wings and tail are drawn clear of the arms.\n"
+    "Background: perfectly flat {bg} everywhere outside her. No text, no shadow, no floor, no frame. Do not use {bg} on her.\n"
+    "Output: square, same framing as image 1.\n"
+)
+STYLE = {"copy": "pyre_hunter", "stand": "griffin"}
 # a monster standing on two legs (its rig a biped, robed or centaur) gives her its pose and what it holds; a beast, a flier,
 # a blob, a fish or a bug gives only its features, she stands like the player chibi
 POSE = {
@@ -66,14 +84,18 @@ if not os.path.exists(style):
 rows = []
 for mid in IDS:
     im = Image.open(os.path.join(ASSETS, "m", mid, "idle.webp")).convert("RGBA")
-    lao = Image.open(os.path.join(GIRL, "lao", mid + ".png")).convert("RGBA")
-    bg = background(im, lao)
+    rp = os.path.join(ASSETS, "rig", mid, "rig.json")
+    kind = "copy" if not os.path.exists(rp) or json.load(open(rp)).get("tmpl", "biped") in COPY else "stand"
+    lp = os.path.join(GIRL, "lao", mid + ".png")
+    own = not os.path.exists(lp)
+    lao = Image.open(os.path.join(GIRL, "idle800", STYLE[kind] + ".png") if own else lp).convert("RGBA")
+    bg = background(im) if own else background(im, lao)
     ref = os.path.join(GIRL, "ref", f"{mid}_idle.png")
     flat = Image.new("RGBA", im.size, BGS[bg] + (255,))
     flat.alpha_composite(im)
     flat.convert("RGB").resize((im.width * 2, im.height * 2), Image.LANCZOS).save(ref)
     # the design on white, at most 800 px
-    des = os.path.join(GIRL, "ref", f"{mid}_lao.png")
+    des = os.path.join(GIRL, "ref", f"{mid}_{'style' if own else 'lao'}.png")
     w = Image.new("RGBA", lao.size, (255, 255, 255, 255))
     w.alpha_composite(lao)
     w = w.convert("RGB")
@@ -81,9 +103,10 @@ for mid in IDS:
     w.save(des)
     prompt = os.path.join(GIRL, "prompts", f"{mid}_idle.txt")
     note = "".join(f"Important for this monster: {t}\n" for i, ph, t in HINTS if i == mid and ph == "idle")
-    rp = os.path.join(ASSETS, "rig", mid, "rig.json")
-    pose = POSE["copy" if not os.path.exists(rp) or json.load(open(rp)).get("tmpl", "biped") in COPY else "stand"]
-    open(prompt, "w").write(PROMPT.replace("{pose}", pose).replace("{bg}", bg) + note)
+    if own and not note:
+        sys.exit(f"{mid}: no design in lao/ and no idle note in hints.tsv")
+    pose = POSE[kind].replace("images 1 and 2", "image 1") if own else POSE[kind]
+    open(prompt, "w").write((OWN if own else PROMPT).replace("{pose}", pose).replace("{bg}", bg) + note)
     rows.append(f"{mid}_idle\t{prompt}\t{ref},{des},{style}")
     print(mid, bg)
 open(os.path.join(GIRL, "jobs-idle.tsv"), "w").write("\n".join(rows) + "\n")

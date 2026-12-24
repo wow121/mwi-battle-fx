@@ -8,6 +8,9 @@ revs = {commit: [paths under assets/]}: each file's own last commit, so its url 
 import json, subprocess, sys
 
 rev = sys.argv[1]
+# commits whose tree is too near jsDelivr's 50 MB limit: their files load from a later, lighter commit that still has them
+MOVED = {
+}
 p = "assets/manifest.json"
 m = json.load(open(p))
 m["rev"] = rev
@@ -20,7 +23,7 @@ for line in log.splitlines():
         cur = line[1:]
     elif line and line not in seen and line in tracked and line != p:
         seen.add(line)
-        revs.setdefault(cur, []).append(line[len("assets/"):])
+        revs.setdefault(MOVED.get(cur, cur), []).append(line[len("assets/"):])
 m["revs"] = revs
 json.dump(m, open(p, "w"), separators=(",", ":"))
 print(f"pinned to {rev}: {len(seen)} files at {len(revs)} commits")
