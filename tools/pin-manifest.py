@@ -10,6 +10,7 @@ import json, subprocess, sys
 rev = sys.argv[1]
 # commits whose tree is too near jsDelivr's 50 MB limit: their files load from a later, lighter commit that still has them
 MOVED = {
+    "a793fc0abfa6cde1b8dddb4cb0f015189edcca6b": "a98c85036ce04998339100b41d9b9430cb5706d2",
 }
 p = "assets/manifest.json"
 m = json.load(open(p))
