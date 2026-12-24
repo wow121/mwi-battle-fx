@@ -242,5 +242,183 @@
    20,
    32
   ]
+ },
+ "draco": {
+  "tmpl": "robed",
+  "pivot": {
+   "arm_m": [
+    171,
+    185
+   ],
+   "arm_o": [
+    214,
+    187
+   ]
+  },
+  "mouths": [
+   [
+    "torso",
+    160,
+    149
+   ]
+  ]
+ },
+ "pegasus": {
+  "tmpl": "robed",
+  "two": false,
+  "pivot": {
+   "arm_m": [
+    173,
+    177
+   ],
+   "weapon": [
+    125,
+    168
+   ]
+  }
+ },
+ "elder_dragon": {
+  "tmpl": "quad",
+  "wings": true,
+  "flap": [
+   7,
+   300
+  ],
+  "pivot": {
+   "wing_n1": [
+    167,
+    216
+   ],
+   "wing_f1": [
+    160,
+    205
+   ]
+  },
+  "mouths": [
+   [
+    "head",
+    87,
+    160
+   ]
+  ],
+  "tall": 0.72
+ },
+ "evergreen_dragon": {
+  "tmpl": "quad",
+  "wings": true,
+  "flap": [
+   6,
+   340
+  ],
+  "pivot": {
+   "wing_n1": [
+    160,
+    216
+   ],
+   "wing_f1": [
+    155,
+    193
+   ]
+  },
+  "mouths": [
+   [
+    "head",
+    96,
+    177
+   ]
+  ],
+  "tall": 0.85
+ },
+ "sky_dragon": {
+  "tmpl": "fly",
+  "flap": [
+   14,
+   170
+  ],
+  "mouths": [
+   [
+    "torso",
+    83,
+    268
+   ]
+  ],
+  "hover": 0.15,
+  "tall": 0.72
+ },
+ "frostfire_dragon": {
+  "tmpl": "blob",
+  "pivot": {
+   "limb_n1": [
+    183,
+    233
+   ],
+   "limb_n2": [
+    183,
+    233
+   ],
+   "limb_n3": [
+    183,
+    233
+   ]
+  },
+  "mouths": [
+   [
+    "head",
+    107,
+    173
+   ],
+   [
+    "head",
+    135,
+    160
+   ]
+  ],
+  "tall": 0.85,
+  "chk": {
+   "limbs": 0.4
+  },
+  "sway": [
+   4,
+   420
+  ]
+ },
+ "gemini": {
+  "tmpl": "blob"
+ },
+ "leo": {
+  "pivot": {
+   "arm_m": [
+    167,
+    217
+   ],
+   "arm_o": [
+    234,
+    211
+   ]
+  }
+ },
+ "orion": {
+  "pivot": {
+   "arm_m": [
+    171,
+    205
+   ],
+   "weapon": [
+    137,
+    187
+   ]
+  }
+ },
+ "taurus": {
+  "pivot": {
+   "arm_m": [
+    167,
+    193
+   ],
+   "head": [
+    197,
+    189
+   ]
+  }
  }
 }

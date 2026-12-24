@@ -1,0 +1,62 @@
+{
+ "foot": [
+  196,
+  321
+ ],
+ "h": 252,
+ "tmpl": "robed",
+ "crumble": false,
+ "parts": {
+  "torso": {
+   "img": "torso.webp",
+   "pivot": [
+    97,
+    223
+   ],
+   "at": [
+    206,
+    290
+   ],
+   "z": 3,
+   "sign": -1
+  },
+  "arm_m": {
+   "img": "arm_m.webp",
+   "pivot": [
+    53,
+    13
+   ],
+   "at": [
+    171,
+    185
+   ],
+   "z": 2,
+   "parent": "torso",
+   "aim": 93,
+   "sign": 1
+  },
+  "arm_o": {
+   "img": "arm_o.webp",
+   "pivot": [
+    5,
+    10
+   ],
+   "at": [
+    214,
+    187
+   ],
+   "z": 6,
+   "parent": "torso",
+   "aim": -85,
+   "sign": 1
+  }
+ },
+ "lie": 0.192,
+ "mouths": [
+  [
+   "torso",
+   160,
+   149
+  ]
+ ]
+}

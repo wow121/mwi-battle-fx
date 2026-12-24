@@ -66,6 +66,12 @@ GIRL = A.id.startswith("girl_")
 if GIRL:
     KEYS["wing"] = (128, 0, 255)
     KEYS["tail"] = (139, 69, 19)
+# a winged beast (rig-monster.json "wings": a dragon on its four legs): its nearer wings (violet) and farther ones (brown),
+# each its own part beating on its root
+WINGED = bool(OVER.get("wings")) and not GIRL
+if WINGED:
+    KEYS["wing"] = (128, 0, 255)
+    KEYS["tail"] = (139, 69, 19)
 names = list(KEYS)
 seg = np.asarray(Image.open(A.seg).convert("RGB").resize((W, H), Image.BOX)).astype(np.int32)
 pal = np.array([KEYS[n] for n in names])
@@ -183,6 +189,9 @@ if GIRL:
     if mask["tail"].any():
         GROUPS["tail_f"] = ("tail", 1, "tail", 8, 420, 1.1)
         limbs["tail_f"] = mask["tail"].copy()
+    mask["wing"][:] = mask["tail"][:] = False
+if WINGED:
+    wings = {"wing_n": mask["wing"].copy(), "wing_f": mask["tail"].copy()}
     mask["wing"][:] = mask["tail"][:] = False
 print("parts", {n: int(m.sum()) for n, m in mask.items() if m.any()})
 
@@ -452,7 +461,8 @@ for pre, group in wings.items():
             j = np.argmin((cx - pivots["trunk"][0]) ** 2 + (cy - pivots["trunk"][1]) ** 2)
             pivots[n] = [int(cx[j]), int(cy[j])]
         role[n] = n
-        z[n] = 6 + k * 0.1 if pre == "wing_n" else 1 + k * 0.1
+        # (a winged beast's nearer wing over its body and under its head, the farther ones behind all of it)
+        z[n] = (3.5 if WINGED else 6) + k * 0.1 if pre == "wing_n" else (-1 if WINGED else 1) + k * 0.1
         parent[n] = "trunk"
         pix[n] = (c, im)
 # a limbless one's appendages: each piece its own part on its root (limb_n*, in front of the body; limb_f*, behind),
@@ -485,10 +495,15 @@ for pre, group in limbs.items():
             meta["sign"] = OVER.get("clawsign", meta["sign"])
         if ch != "limbs":
             meta.update(ch=ch, amp=amp, per=per)
+        # (stiff big ones, a dragon's wings: "sway": [degrees, ms a radian])
+        elif OVER.get("sway"):
+            meta.update(ch=ch, amp=OVER["sway"][0], per=OVER["sway"][1])
         # (a centaur's hind legs: behind the middle of its horse)
         if CENT and pre.startswith("leg") and pivots[n][0] > np.median(tx):
             meta["ch"] = "legs_b"
         limb_meta[n] = meta
+# (a correction to a wing's or an appendage's root, by its part name: wing_n1, limb_n2 …)
+pivots.update({k: v for k, v in OVER.get("pivot", {}).items() if k in limb_meta or k.startswith("wing")})
 # things floating round it: each piece its own part (float1, float2 …), bobbing on its own (rig.json float = its phase)
 # (a floating thing stands apart from the monster in the original, mostly empty round it; anything else marked so is
 # the map's blend of two parts, red and yellow anti-alias to orange, and goes to the part it borders most)
@@ -516,7 +531,7 @@ if two:
     rig["two"] = True
 # a flier hangs this far (in heights) above the ground
 if FLY:
-    rig["hover"] = 0.35
+    rig["hover"] = OVER.get("hover", 0.35)
 if FISH:
     rig["hover"] = 0.15
 if OVER.get("hover"):
@@ -614,7 +629,7 @@ for n, (m, src_im) in pix.items():
     if n.startswith("wing"):
         q["wing"] = 0 if n.startswith("wing_n") else 0.7
         # (a girl's wings beat slower and narrower than a flier's, an insect girl's as fast: rig-monster.json "flap")
-        if GIRL:
+        if GIRL or "flap" in OVER:
             q["wamp"], q["wper"] = OVER.get("flap", [14, 110])
     # (each appendage a little behind the one before it: a wave along a row of tentacles, legs stepping in turn)
     if n in limb_meta:
@@ -622,6 +637,15 @@ for n, (m, src_im) in pix.items():
     if n.startswith("float"):
         q["float"] = round(float(np.random.default_rng(len(rig["parts"])).uniform(0, 6.28)), 2)
     rig["parts"][nm] = q
+# (wings standing high over it: its height for the stage is this share of its picture's, so the body is not drawn small)
+if OVER.get("tall"):
+    rig["h"] = int(rig["h"] * OVER["tall"])
+    for k in ("lie", "legs"):
+        if k in rig:
+            rig[k] = round(rig[k] / OVER["tall"], 3)
+# (where a breath leaves it, in idle-frame pixels: rig-monster.json "mouths": [[part, x, y], …])
+if OVER.get("mouths"):
+    rig["mouths"] = OVER["mouths"]
 json.dump(rig, open(f"{A.out}/rig.json", "w"), indent=1)
 print(json.dumps({k: (v["at"], v["z"], v.get("parent")) for k, v in rig["parts"].items()}))
 

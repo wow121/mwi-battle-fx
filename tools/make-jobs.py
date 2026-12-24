@@ -38,6 +38,8 @@ LOCATIONS = {
     "chimerical_den": "a whimsical chaotic den where biomes blend together: swamp water, jungle vines, staring eyes, goblin trinkets, mystical fog",
     "sinister_circus": "a creepy abandoned circus at night: striped big-top tents, a broken carousel, dim string lights, scattered balloons",
     "enchanted_fortress": "the courtyard of an enchanted fortress: chessboard floor tiles, magical shield barriers, banners, towering castle walls",
+    "dragon_planet": "a primeval dragon homeworld: towering jagged purple cliffs and floating rock islands, a colossal ancient dragon skeleton half buried in the ground, glowing crystal eggs in stone nests, golden rivers of light, a violet sky with two moons",
+    "constellation_temple": "an ancient Greek-style marble temple floating among the stars: tall white columns and a broad pale marble floor inlaid with golden constellation lines, statues of zodiac figures far away, a huge golden astrolabe ring turning in the sky, a deep blue night sky full of stars and glowing constellations",
     "pirate_cove": "a pirate cove: wooden docks, a shipwreck, treasure chests and barrels, a sea cave opening to the ocean",
 }
 TIERS = {
@@ -164,6 +166,8 @@ VFX = {
     "penetrating_strike": "Penetrating Strike: a thin piercing beam of red-white light driving straight through the center to the RIGHT with a ring shockwave, fading",
     "smack": "Smack: a heavy crushing downward impact with a big comic-style impact star and dust, fading",
     "sweep": "Sweep: a wide low horizontal sweeping arc along the ground kicking up dust (bottom-anchored), fading",
+    "dragonbreath": "Dragonbreath: a roaring cone of dragon breath blasting from the left edge to the RIGHT, narrow at the mouth and billowing wide, white-hot core with swirling energy, sparks and scales of light, then thinning out into embers",
+    "meteor_shower": "Meteor Shower: blazing meteors with long star-fire tails crashing down diagonally from above onto the ground (seen from the side, bottom-anchored), bursting in golden and violet star explosions, then fading into glowing craters and stardust",
     "stunning_blow": "Stunning Blow: a heavy hammer impact flash with dizzy yellow stars circling above, fading",
     "fracturing_impact": "Fracturing Impact: the ground shatters from a heavy blow (seen from the side, bottom-anchored), cracks spreading and rock chunks flying up, fading",
     "shield_bash": "Shield Bash: a round translucent shield-shaped shockwave slamming to the RIGHT with an impact flash, fading",
@@ -204,6 +208,16 @@ Background: pure solid BLACK #000000 everywhere (the effect will be drawn with a
 """
 
 
+# monsters whose reference needs a word of its own
+RING = "The thin golden circle of rings and small stars around the reference is only a halo behind it: leave it out completely, draw only the figure itself. "
+MONSTER_NOTE = {
+    **{m: RING for m in ("draco", "gemini", "leo", "orion", "pegasus", "taurus")},
+    "gemini": RING + "It is a PAIR OF TWINS (blue tunic on the left, purple tunic on the right): both twins, holding hands side by side, in every pose, acting together. ",
+    "pegasus": RING + "She holds a drawn silver bow with an arrow, aimed to the LEFT. ",
+    "orion": RING + "He holds his round golden star shield with one hand, on the LEFT side in front of him. ",
+    "frostfire_dragon": "It is ONE dragon with TWO heads on two necks: the blue ice head and the red fire head, both in every pose. ",
+}
+
 MONSTER_POSES = [
     "idle: neutral menacing stance",
     "attack wind-up: rearing back, gathering power",
@@ -219,7 +233,7 @@ with open(os.path.join(RAW, f"jobs-{PHASE}.tsv"), "w") as out:
             mid, name = line.rstrip("\n").split("\t")
             ref = os.path.join(REF, mid + ".png")
             k = key_for(ref)
-            job(out, "m_" + mid, sheet_prompt(f'monster "{name}"', "LEFT (toward the heroes)", MONSTER_POSES, k), ref, k)
+            job(out, "m_" + mid, sheet_prompt(f'monster "{name}"', "LEFT (toward the heroes)", MONSTER_POSES, k) + MONSTER_NOTE.get(mid, ""), ref, k)
         for loc, desc in LOCATIONS.items():
             prompt = f"""Image: a wide BATTLE BACKGROUND for a Slay-the-Spire-style 2D side-view battle screen, in a flat vector game art style with clean shapes, soft cel shading and atmospheric depth (use the attached location icon only as a hint for mood and colors).
 Location: {desc}.

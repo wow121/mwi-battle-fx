@@ -1,0 +1,83 @@
+{
+ "foot": [
+  162,
+  328
+ ],
+ "h": 258,
+ "tmpl": "biped",
+ "crumble": false,
+ "parts": {
+  "torso": {
+   "img": "torso.webp",
+   "pivot": [
+    73,
+    203
+   ],
+   "at": [
+    207,
+    271
+   ],
+   "z": 3,
+   "sign": -1
+  },
+  "arm_m": {
+   "img": "arm_m.webp",
+   "pivot": [
+    64,
+    7
+   ],
+   "at": [
+    167,
+    217
+   ],
+   "z": 2,
+   "parent": "torso",
+   "aim": 75,
+   "sign": 1
+  },
+  "arm_o": {
+   "img": "arm_o.webp",
+   "pivot": [
+    17,
+    34
+   ],
+   "at": [
+    234,
+    211
+   ],
+   "z": 1.5,
+   "parent": "torso",
+   "aim": -111,
+   "sign": 1
+  },
+  "leg_f": {
+   "img": "leg_f.webp",
+   "pivot": [
+    23,
+    2
+   ],
+   "at": [
+    144,
+    274
+   ],
+   "z": 1,
+   "parent": "torso",
+   "sign": 1
+  },
+  "leg_b": {
+   "img": "leg_b.webp",
+   "pivot": [
+    32,
+    2
+   ],
+   "at": [
+    239,
+    278
+   ],
+   "z": 0,
+   "parent": "torso",
+   "sign": 1
+  }
+ },
+ "lie": 0.202
+}

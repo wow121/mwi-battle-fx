@@ -165,7 +165,8 @@
   "red_person_3",
   "santa",
   "siamese_cat",
-  "siren"
+  "siren",
+  "rudolph"
  ],
  "outfits": [
   "warrior_1",
@@ -292,7 +293,8 @@
   "suit_5",
   "suit_6",
   "suit_7",
-  "suit_8"
+  "suit_8",
+  "christmas_mail"
  ],
  "hands": true,
  "arms": {
@@ -3048,6 +3050,30 @@
     "fill": "#c9c5f6",
     "line": "#6e6c87",
     "cover": 0.96
+   }
+  },
+  "a_rudolph": {
+   "armf": {
+    "fill": "#d67b04",
+    "line": "#754302",
+    "cover": 0.94
+   },
+   "armb": {
+    "fill": "#d67b04",
+    "line": "#754302",
+    "cover": 0.93
+   }
+  },
+  "o_christmas_mail": {
+   "armf": {
+    "fill": "#000000",
+    "line": "#000000",
+    "cover": 0.0
+   },
+   "armb": {
+    "fill": "#000000",
+    "line": "#000000",
+    "cover": 0.0
    }
   }
  }

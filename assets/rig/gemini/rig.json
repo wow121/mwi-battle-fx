@@ -1,0 +1,54 @@
+{
+ "foot": [
+  193,
+  305
+ ],
+ "h": 204,
+ "tmpl": "blob",
+ "crumble": false,
+ "parts": {
+  "torso": {
+   "img": "torso.webp",
+   "pivot": [
+    139,
+    206
+   ],
+   "at": [
+    210,
+    305
+   ],
+   "z": 3,
+   "sign": -1
+  },
+  "limb_n1": {
+   "img": "limb_n1.webp",
+   "pivot": [
+    9,
+    33
+   ],
+   "at": [
+    289,
+    232
+   ],
+   "z": 6.0,
+   "parent": "torso",
+   "sign": -1,
+   "sway": 0.9
+  },
+  "limb_n2": {
+   "img": "limb_n2.webp",
+   "pivot": [
+    32,
+    16
+   ],
+   "at": [
+    117,
+    216
+   ],
+   "z": 6.1,
+   "parent": "torso",
+   "sign": 1,
+   "sway": 1.8
+  }
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "foot": [
+  179,
+  312
+ ],
+ "h": 172,
+ "tmpl": "fly",
+ "crumble": false,
+ "parts": {
+  "torso": {
+   "img": "torso.webp",
+   "pivot": [
+    96,
+    48
+   ],
+   "at": [
+    175,
+    271
+   ],
+   "z": 3,
+   "sign": -1
+  },
+  "wing_n1": {
+   "img": "wing_n1.webp",
+   "pivot": [
+    25,
+    133
+   ],
+   "at": [
+    172,
+    261
+   ],
+   "z": 6.0,
+   "parent": "torso",
+   "sign": 1,
+   "wing": 0,
+   "wamp": 14,
+   "wper": 170
+  },
+  "wing_f1": {
+   "img": "wing_f1.webp",
+   "pivot": [
+    33,
+    189
+   ],
+   "at": [
+    149,
+    259
+   ],
+   "z": 1.0,
+   "parent": "torso",
+   "sign": 1,
+   "wing": 0.7,
+   "wamp": 14,
+   "wper": 170
+  }
+ },
+ "hover": 0.15,
+ "lie": 0.951,
+ "mouths": [
+  [
+   "torso",
+   83,
+   268
+  ]
+ ]
+}

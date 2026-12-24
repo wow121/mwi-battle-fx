@@ -1,0 +1,98 @@
+{
+ "foot": [
+  201,
+  317
+ ],
+ "h": 246,
+ "tmpl": "biped",
+ "crumble": false,
+ "parts": {
+  "torso": {
+   "img": "torso.webp",
+   "pivot": [
+    60,
+    180
+   ],
+   "at": [
+    216,
+    249
+   ],
+   "z": 3,
+   "sign": -1
+  },
+  "arm_m": {
+   "img": "arm_m.webp",
+   "pivot": [
+    47,
+    25
+   ],
+   "at": [
+    171,
+    205
+   ],
+   "z": 2,
+   "parent": "torso",
+   "aim": 118,
+   "sign": 1
+  },
+  "arm_o": {
+   "img": "arm_o.webp",
+   "pivot": [
+    16,
+    10
+   ],
+   "at": [
+    268,
+    199
+   ],
+   "z": 1.5,
+   "parent": "torso",
+   "aim": -29,
+   "sign": 1
+  },
+  "weapon": {
+   "img": "weapon.webp",
+   "pivot": [
+    52,
+    51
+   ],
+   "at": [
+    137,
+    187
+   ],
+   "z": 1.75,
+   "parent": "arm_m",
+   "aim": 40,
+   "sign": 1
+  },
+  "leg_f": {
+   "img": "leg_f.webp",
+   "pivot": [
+    9,
+    2
+   ],
+   "at": [
+    172,
+    263
+   ],
+   "z": 1,
+   "parent": "torso",
+   "sign": 1
+  },
+  "leg_b": {
+   "img": "leg_b.webp",
+   "pivot": [
+    29,
+    2
+   ],
+   "at": [
+    263,
+    263
+   ],
+   "z": 0,
+   "parent": "torso",
+   "sign": 1
+  }
+ },
+ "lie": 0.052
+}
