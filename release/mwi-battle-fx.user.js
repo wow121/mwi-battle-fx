@@ -2,7 +2,7 @@
 // @name         牛牛动起来
 // @name:en      MWI Alive
 // @namespace    mwi-battle-fx
-// @version      0.21.96
+// @version      0.21.99
 // @license      MIT
 // @description  银河奶牛放置：把战斗区域换成杀戮尖塔式的侧视舞台（游戏原版角色形象、AI 生成的怪物立绘与地点背景，攻击、技能特效、弹道、受击、暴击、阵亡），支持普通战斗、地下城、迷宫和公会试炼（全员阵型，可缩放）。右上角按钮随时切回原版。生活技能有浮动小窗动画（采集、生产、强化、炼金，仓库取料、稀有掉落、加成信息），公会生活试炼与迷宫生活房间也有专属动画。不改游戏数据，只读游戏消息；立绘从素材 CDN 加载。
 // @description:en  Milky Way Idle: turns the battle area into a Slay-the-Spire-style side-view stage (your in-game look, AI-drawn monsters and zone backdrops; attacks, skill effects, projectiles, hits, crits, deaths) for ordinary zones, dungeons, the Labyrinth and Guild Trials (whole roster in formation, zoomable). A corner button switches back to the original view. Skilling gets a floating animated window (gathering, crafting, enhancing, alchemy; storage, rare drops, bonus info) and its own scenes for guild skilling trials and labyrinth skilling rooms. Read-only: it only listens to game messages and never changes game data; art loads from a CDN.
@@ -30,7 +30,7 @@
   const DEV = false
   const DEFAULTS = { lifeInfo: true, enabled: true, scale: 1, debug: false, stageH: 360, lookMode: "equip", assetBase: "", overlay: true, liveH: 300, guildOverlay: true, guildH: 460, life: true, lifeTown: true, lifeMin: false, lifePos: null, lifeW: 0.2, lifeWm: 0.62, trialOverlay: true, stageEngine: "rig", fxAlpha: 1, monGirl: false, quality: 0, shakeK: 1, camZoom: true }
   const DEFAULT_ASSET_BASE = "https://cdn.jsdelivr.net/gh/wow121/mwi-battle-fx@main"
-  const ASSET_REV = "9167d72b6de45330a4a15750633530a0d8c3b5fc"
+  const ASSET_REV = "a98c85036ce04998339100b41d9b9430cb5706d2"
   const SPIKES_LEFT = /spiked_bulwark/
   const MIRROR = "https://gh-proxy.org/https://raw.githubusercontent.com/wow121/mwi-battle-fx/"
   const MANIFEST_URLS = [
@@ -66,12 +66,14 @@
     Object.defineProperty(W.MessageEvent.prototype, "data", desc)
   }
 
+  const CHARGED = new Set(["dragonbreath", "meteor_shower"])
   const ABILITIES = {
     aqua_arrow: ["流水箭", "damage", "enemy", "ranged", "water"],
     berserk: ["狂暴", "buff", "self", "", ""],
     cleave: ["分裂斩", "damage", "allEnemies", "slash", "physical"],
     crippling_slash: ["致残斩", "damage", "allEnemies", "slash", "physical"],
     critical_aura: ["暴击光环", "buff", "allAllies", "", ""],
+    dragonbreath: ["龙息", "damage", "enemy", "dragonbreath", "dragonbreath"],
     elemental_affinity: ["元素增幅", "buff", "self", "", ""],
     elusiveness: ["闪避", "buff", "self", "", ""],
     entangle: ["缠绕", "damage", "enemy", "magic", "nature"],
@@ -92,6 +94,7 @@
     life_drain: ["生命吸取", "damage", "enemy", "magic", "nature"],
     maim: ["血刃斩", "damage", "enemy", "slash", "physical"],
     mana_spring: ["法力喷泉", "damage", "allEnemies", "magic", "water"],
+    meteor_shower: ["流星雨", "damage", "allEnemies", "ranged", "physical"],
     minor_heal: ["初级自愈术", "heal", "self", "magic", ""],
     mystic_aura: ["元素光环", "buff", "allAllies", "", ""],
     natures_veil: ["自然菌幕", "damage", "allEnemies", "magic", "nature"],
@@ -126,13 +129,14 @@
     water_strike: ["流水冲击", "damage", "enemy", "magic", "water"],
   }
   const BUFF_SECONDS = {"berserk":20,"crippling_slash":12,"critical_aura":120,"elemental_affinity":20,"elusiveness":20,"fierce_aura":120,"fracturing_impact":12,"frenzy":20,"frost_surge":9,"guardian_aura":120,"ice_spear":8,"insanity":12,"invincible":12,"maim":12,"mana_spring":10,"mystic_aura":120,"pestilent_shot":12,"precision":20,"provoke":65,"puncture":12,"retribution":30,"smoke_burst":8,"speed_aura":120,"spike_shell":30,"taunt":65,"toughness":20,"toxic_pollen":10,"vampirism":20}
-  const MONSTER_ZH = {"abyssal_imp":"深渊小鬼","acrobat":"杂技师","trial_hedgehog":"试炼刺猬","anchor_shark":"持锚鲨","aquahorse":"水马","trial_jellyfish":"试炼水母","black_bear":"黑熊","gobo_boomy":"轰轰","brine_marksman":"海盐射手","butterjerry":"蝶鼠","captain_fishhook":"鱼钩船长","centaur_archer":"半人马弓箭手","cyclops":"独眼巨人","chronofrost_sorcerer":"霜时巫师","dryad":"树精","crystal_colossus":"水晶巨像","frost_sniper":"霜冻狙击手","demonic_overlord":"恶魔霸主","deranged_jester":"小丑皇","dodocamel":"渡渡驼","dusk_revenant":"黄昏亡灵","trial_chameleon":"试炼变色龙","elementalist":"元素法师","enchanted_bishop":"秘法主教","enchanted_king":"秘法国王","enchanted_knight":"秘法骑士","enchanted_pawn":"秘法士兵","enchanted_queen":"秘法王后","enchanted_rook":"秘法堡垒","eye":"独眼","eyes":"叠眼","flame_sorcerer":"火焰巫师","fly":"苍蝇","trial_beetle":"试炼甲虫","trial_dragonfly":"试炼蜻蜓","trial_wasp":"试炼黄蜂","trial_firefly":"试炼萤火虫","frog":"青蛙","sea_snail":"蜗牛","giant_shoebill":"鲸头鹳","gobo_chieftain":"哥布林酋长","granite_golem":"花岗岩魔像","griffin":"狮鹫","grizzly_bear":"棕熊","gummy_bear":"软糖熊","crab":"螃蟹","ice_sorcerer":"冰霜巫师","infernal_warlock":"地狱术士","trial_badger":"试炼獾","jackalope":"鹿角兔","rat":"杰瑞","juggler":"杂耍者","jungle_sprite":"丛林精灵","giant_mantis":"巨螳螂","luna_empress":"月神之蝶","magician":"魔术师","magnetic_golem":"磁力魔像","manticore":"狮蝎兽","marine_huntress":"海洋猎手","giant_scorpion":"巨蝎","mimic":"宝箱怪","myconid":"蘑菇人","nom_nom":"咬咬鱼","novice_sorcerer":"新手巫师","panda":"熊猫","polar_bear":"北极熊","porcupine":"豪猪","rabid_rabbit":"疯魔兔","red_panda":"小熊猫","alligator":"夏洛克","gobo_shooty":"咻咻","skunk":"臭鼬","gobo_slashy":"砍砍","slimy":"史莱姆","gobo_smashy":"锤锤","soul_hunter":"灵魂猎手","squawker":"鹦鹉","gobo_stabby":"刺刺","stalactite_golem":"钟乳石魔像","pyre_hunter":"火焰猎手","swampy":"沼泽虫","the_kraken":"克拉肯","the_watcher":"观察者","snake":"蛇","tidal_conjuror":"潮汐召唤师","salamander":"火蜥蜴","shadow_archer":"暗影弓手","treant":"树人","turtle":"忍者龟","vampire":"吸血鬼","veyes":"复眼","siren":"海妖","werewolf":"狼人","zombie":"僵尸","zombie_bear":"僵尸熊"}
-  const ZONE_ZH = {"fly":"苍蝇","rat":"杰瑞","skunk":"臭鼬","porcupine":"豪猪","slimy":"史莱姆","smelly_planet":"臭臭星球","frog":"青蛙","snake":"蛇","swampy":"沼泽虫","alligator":"夏洛克","swamp_planet":"沼泽星球","sea_snail":"蜗牛","crab":"螃蟹","aquahorse":"水马","nom_nom":"咬咬鱼","turtle":"忍者龟","aqua_planet":"海洋星球","jungle_sprite":"丛林精灵","myconid":"蘑菇人","treant":"树人","centaur_archer":"半人马弓箭手","jungle_planet":"丛林星球","gobo_stabby":"刺刺","gobo_slashy":"砍砍","gobo_smashy":"锤锤","gobo_shooty":"咻咻","gobo_boomy":"轰轰","gobo_planet":"哥布林星球","eye":"独眼","eyes":"叠眼","veyes":"复眼","planet_of_the_eyes":"眼球星球","novice_sorcerer":"新手巫师","ice_sorcerer":"冰霜巫师","flame_sorcerer":"火焰巫师","elementalist":"元素法师","sorcerers_tower":"巫师之塔","gummy_bear":"软糖熊","panda":"熊猫","black_bear":"黑熊","grizzly_bear":"棕熊","polar_bear":"北极熊","bear_with_it":"熊熊星球","magnetic_golem":"磁力魔像","stalactite_golem":"钟乳石魔像","granite_golem":"花岗岩魔像","golem_cave":"魔像洞穴","zombie":"僵尸","vampire":"吸血鬼","werewolf":"狼人","twilight_zone":"暮光之地","abyssal_imp":"深渊小鬼","soul_hunter":"灵魂猎手","infernal_warlock":"地狱术士","infernal_abyss":"地狱深渊","chimerical_den":"奇幻洞穴","sinister_circus":"阴森马戏团","enchanted_fortress":"秘法要塞","pirate_cove":"海盗基地"}
+  const MONSTER_ZH = {"abyssal_imp":"深渊小鬼","acrobat":"杂技师","trial_hedgehog":"试炼刺猬","anchor_shark":"持锚鲨","aquahorse":"水马","trial_jellyfish":"试炼水母","black_bear":"黑熊","gobo_boomy":"轰轰","brine_marksman":"海盐射手","butterjerry":"蝶鼠","captain_fishhook":"鱼钩船长","centaur_archer":"半人马弓箭手","cyclops":"独眼巨人","chronofrost_sorcerer":"霜时巫师","dryad":"树精","crystal_colossus":"水晶巨像","frost_sniper":"霜冻狙击手","demonic_overlord":"恶魔霸主","deranged_jester":"小丑皇","dodocamel":"渡渡驼","dusk_revenant":"黄昏亡灵","trial_chameleon":"试炼变色龙","elementalist":"元素法师","enchanted_bishop":"秘法主教","enchanted_king":"秘法国王","enchanted_knight":"秘法骑士","enchanted_pawn":"秘法士兵","enchanted_queen":"秘法王后","enchanted_rook":"秘法堡垒","eye":"独眼","eyes":"叠眼","flame_sorcerer":"火焰巫师","fly":"苍蝇","trial_beetle":"试炼甲虫","trial_dragonfly":"试炼蜻蜓","trial_wasp":"试炼黄蜂","trial_firefly":"试炼萤火虫","frog":"青蛙","sea_snail":"蜗牛","giant_shoebill":"鲸头鹳","gobo_chieftain":"哥布林酋长","granite_golem":"花岗岩魔像","griffin":"狮鹫","grizzly_bear":"棕熊","gummy_bear":"软糖熊","crab":"螃蟹","ice_sorcerer":"冰霜巫师","infernal_warlock":"地狱术士","trial_badger":"试炼獾","jackalope":"鹿角兔","rat":"杰瑞","juggler":"杂耍者","jungle_sprite":"丛林精灵","giant_mantis":"巨螳螂","luna_empress":"月神之蝶","magician":"魔术师","magnetic_golem":"磁力魔像","manticore":"狮蝎兽","marine_huntress":"海洋猎手","giant_scorpion":"巨蝎","mimic":"宝箱怪","myconid":"蘑菇人","nom_nom":"咬咬鱼","novice_sorcerer":"新手巫师","panda":"熊猫","polar_bear":"北极熊","porcupine":"豪猪","rabid_rabbit":"疯魔兔","red_panda":"小熊猫","alligator":"夏洛克","gobo_shooty":"咻咻","skunk":"臭鼬","gobo_slashy":"砍砍","slimy":"史莱姆","gobo_smashy":"锤锤","soul_hunter":"灵魂猎手","squawker":"鹦鹉","gobo_stabby":"刺刺","stalactite_golem":"钟乳石魔像","pyre_hunter":"火焰猎手","swampy":"沼泽虫","the_kraken":"克拉肯","the_watcher":"观察者","snake":"蛇","tidal_conjuror":"潮汐召唤师","salamander":"火蜥蜴","shadow_archer":"暗影弓手","treant":"树人","turtle":"忍者龟","vampire":"吸血鬼","veyes":"复眼","siren":"海妖","werewolf":"狼人","zombie":"僵尸","zombie_bear":"僵尸熊","draco":"天龙座","elder_dragon":"远古巨龙","evergreen_dragon":"常青龙","frostfire_dragon":"冰火龙","gemini":"双子座","leo":"狮子座","orion":"猎户座","pegasus":"飞马座","sky_dragon":"天空龙","taurus":"金牛座"}
+  const ZONE_ZH = {"fly":"苍蝇","rat":"杰瑞","skunk":"臭鼬","porcupine":"豪猪","slimy":"史莱姆","smelly_planet":"臭臭星球","frog":"青蛙","snake":"蛇","swampy":"沼泽虫","alligator":"夏洛克","swamp_planet":"沼泽星球","sea_snail":"蜗牛","crab":"螃蟹","aquahorse":"水马","nom_nom":"咬咬鱼","turtle":"忍者龟","aqua_planet":"海洋星球","jungle_sprite":"丛林精灵","myconid":"蘑菇人","treant":"树人","centaur_archer":"半人马弓箭手","jungle_planet":"丛林星球","gobo_stabby":"刺刺","gobo_slashy":"砍砍","gobo_smashy":"锤锤","gobo_shooty":"咻咻","gobo_boomy":"轰轰","gobo_planet":"哥布林星球","eye":"独眼","eyes":"叠眼","veyes":"复眼","planet_of_the_eyes":"眼球星球","novice_sorcerer":"新手巫师","ice_sorcerer":"冰霜巫师","flame_sorcerer":"火焰巫师","elementalist":"元素法师","sorcerers_tower":"巫师之塔","gummy_bear":"软糖熊","panda":"熊猫","black_bear":"黑熊","grizzly_bear":"棕熊","polar_bear":"北极熊","bear_with_it":"熊熊星球","magnetic_golem":"磁力魔像","stalactite_golem":"钟乳石魔像","granite_golem":"花岗岩魔像","golem_cave":"魔像洞穴","zombie":"僵尸","vampire":"吸血鬼","werewolf":"狼人","twilight_zone":"暮光之地","abyssal_imp":"深渊小鬼","soul_hunter":"灵魂猎手","infernal_warlock":"地狱术士","infernal_abyss":"地狱深渊","chimerical_den":"奇幻洞穴","sinister_circus":"阴森马戏团","enchanted_fortress":"秘法要塞","pirate_cove":"海盗基地","constellation_temple":"星座神殿","dragon_planet":"巨龙星球","evergreen_dragon":"常青龙","frostfire_dragon":"冰火龙","sky_dragon":"天空龙"}
   const ELEMENT_COLOR = {
     fire: "#ff6a2b",
     water: "#3fb4ff",
     nature: "#62d65a",
     physical: "#ffe3a3",
+    dragonbreath: "#c08bff",
     heal: "#6cff9a",
     buff: "#ffd84a",
     hurt: "#ff3b3b",
@@ -276,6 +280,8 @@
         else u.stunned = 0
         if (e.isBlinded && !c.died) u.blinded ||= Date.now()
         else u.blinded = 0
+        if (e.isSilenced && !c.died) u.silenced ||= Date.now()
+        else u.silenced = 0
         if ("abilityHrid" in e) u.ability = e.abilityHrid || null
         if (TANK_ABILITIES.has(shortId(e.abilityHrid))) u.tank = true
         const st = ABILITIES[shortId(e.abilityHrid)]?.[3]
@@ -429,8 +435,8 @@
     return grid?.children[i] || null
   }
 
-  const ZONE_LOC = {"abyssal_imp":"infernal_abyss","alligator":"swamp_planet","aqua_planet":"aqua_planet","aquahorse":"aqua_planet","bear_with_it":"bear_with_it","black_bear":"bear_with_it","centaur_archer":"jungle_planet","chimerical_den":"chimerical_den","crab":"aqua_planet","elementalist":"sorcerers_tower","enchanted_fortress":"enchanted_fortress","eye":"planet_of_the_eyes","eyes":"planet_of_the_eyes","flame_sorcerer":"sorcerers_tower","fly":"smelly_planet","frog":"swamp_planet","gobo_boomy":"gobo_planet","gobo_planet":"gobo_planet","gobo_shooty":"gobo_planet","gobo_slashy":"gobo_planet","gobo_smashy":"gobo_planet","gobo_stabby":"gobo_planet","golem_cave":"golem_cave","granite_golem":"golem_cave","grizzly_bear":"bear_with_it","gummy_bear":"bear_with_it","ice_sorcerer":"sorcerers_tower","infernal_abyss":"infernal_abyss","infernal_warlock":"infernal_abyss","jungle_planet":"jungle_planet","jungle_sprite":"jungle_planet","magnetic_golem":"golem_cave","myconid":"jungle_planet","nom_nom":"aqua_planet","novice_sorcerer":"sorcerers_tower","panda":"bear_with_it","pirate_cove":"pirate_cove","planet_of_the_eyes":"planet_of_the_eyes","polar_bear":"bear_with_it","porcupine":"smelly_planet","rat":"smelly_planet","sea_snail":"aqua_planet","sinister_circus":"sinister_circus","skunk":"smelly_planet","slimy":"smelly_planet","smelly_planet":"smelly_planet","snake":"swamp_planet","sorcerers_tower":"sorcerers_tower","soul_hunter":"infernal_abyss","stalactite_golem":"golem_cave","swamp_planet":"swamp_planet","swampy":"swamp_planet","treant":"jungle_planet","turtle":"aqua_planet","twilight_zone":"twilight_zone","vampire":"twilight_zone","veyes":"planet_of_the_eyes","werewolf":"twilight_zone","zombie":"twilight_zone"}
-  const MONSTER_LOC = {"abyssal_imp":"infernal_abyss","alligator":"swamp_planet","sea_snail":"aqua_planet","crab":"aqua_planet","aquahorse":"aqua_planet","nom_nom":"aqua_planet","turtle":"aqua_planet","marine_huntress":"aqua_planet","gummy_bear":"bear_with_it","panda":"bear_with_it","black_bear":"bear_with_it","grizzly_bear":"bear_with_it","polar_bear":"bear_with_it","red_panda":"bear_with_it","centaur_archer":"jungle_planet","elementalist":"sorcerers_tower","eye":"planet_of_the_eyes","eyes":"planet_of_the_eyes","flame_sorcerer":"sorcerers_tower","fly":"smelly_planet","frog":"swamp_planet","gobo_boomy":"gobo_planet","gobo_stabby":"gobo_planet","gobo_slashy":"gobo_planet","gobo_smashy":"gobo_planet","gobo_shooty":"gobo_planet","gobo_chieftain":"gobo_planet","magnetic_golem":"golem_cave","stalactite_golem":"golem_cave","granite_golem":"golem_cave","crystal_colossus":"golem_cave","ice_sorcerer":"sorcerers_tower","soul_hunter":"infernal_abyss","infernal_warlock":"infernal_abyss","demonic_overlord":"infernal_abyss","jungle_sprite":"jungle_planet","myconid":"jungle_planet","treant":"jungle_planet","luna_empress":"jungle_planet","novice_sorcerer":"sorcerers_tower","veyes":"planet_of_the_eyes","the_watcher":"planet_of_the_eyes","porcupine":"smelly_planet","rat":"smelly_planet","skunk":"smelly_planet","slimy":"smelly_planet","snake":"swamp_planet","chronofrost_sorcerer":"sorcerers_tower","swampy":"swamp_planet","giant_shoebill":"swamp_planet","zombie":"twilight_zone","vampire":"twilight_zone","werewolf":"twilight_zone","dusk_revenant":"twilight_zone"}
+  const ZONE_LOC = {"abyssal_imp":"infernal_abyss","alligator":"swamp_planet","aqua_planet":"aqua_planet","aquahorse":"aqua_planet","bear_with_it":"bear_with_it","black_bear":"bear_with_it","centaur_archer":"jungle_planet","chimerical_den":"chimerical_den","crab":"aqua_planet","elementalist":"sorcerers_tower","enchanted_fortress":"enchanted_fortress","eye":"planet_of_the_eyes","eyes":"planet_of_the_eyes","flame_sorcerer":"sorcerers_tower","fly":"smelly_planet","frog":"swamp_planet","gobo_boomy":"gobo_planet","gobo_planet":"gobo_planet","gobo_shooty":"gobo_planet","gobo_slashy":"gobo_planet","gobo_smashy":"gobo_planet","gobo_stabby":"gobo_planet","golem_cave":"golem_cave","granite_golem":"golem_cave","grizzly_bear":"bear_with_it","gummy_bear":"bear_with_it","ice_sorcerer":"sorcerers_tower","infernal_abyss":"infernal_abyss","infernal_warlock":"infernal_abyss","jungle_planet":"jungle_planet","jungle_sprite":"jungle_planet","magnetic_golem":"golem_cave","myconid":"jungle_planet","nom_nom":"aqua_planet","novice_sorcerer":"sorcerers_tower","panda":"bear_with_it","pirate_cove":"pirate_cove","planet_of_the_eyes":"planet_of_the_eyes","polar_bear":"bear_with_it","porcupine":"smelly_planet","rat":"smelly_planet","sea_snail":"aqua_planet","sinister_circus":"sinister_circus","skunk":"smelly_planet","slimy":"smelly_planet","smelly_planet":"smelly_planet","snake":"swamp_planet","sorcerers_tower":"sorcerers_tower","soul_hunter":"infernal_abyss","stalactite_golem":"golem_cave","swamp_planet":"swamp_planet","swampy":"swamp_planet","treant":"jungle_planet","turtle":"aqua_planet","twilight_zone":"twilight_zone","vampire":"twilight_zone","veyes":"planet_of_the_eyes","werewolf":"twilight_zone","zombie":"twilight_zone","constellation_temple":"constellation_temple","dragon_planet":"dragon_planet","evergreen_dragon":"dragon_planet","frostfire_dragon":"dragon_planet","sky_dragon":"dragon_planet"}
+  const MONSTER_LOC = {"abyssal_imp":"infernal_abyss","alligator":"swamp_planet","sea_snail":"aqua_planet","crab":"aqua_planet","aquahorse":"aqua_planet","nom_nom":"aqua_planet","turtle":"aqua_planet","marine_huntress":"aqua_planet","gummy_bear":"bear_with_it","panda":"bear_with_it","black_bear":"bear_with_it","grizzly_bear":"bear_with_it","polar_bear":"bear_with_it","red_panda":"bear_with_it","centaur_archer":"jungle_planet","elementalist":"sorcerers_tower","eye":"planet_of_the_eyes","eyes":"planet_of_the_eyes","flame_sorcerer":"sorcerers_tower","fly":"smelly_planet","frog":"swamp_planet","gobo_boomy":"gobo_planet","gobo_stabby":"gobo_planet","gobo_slashy":"gobo_planet","gobo_smashy":"gobo_planet","gobo_shooty":"gobo_planet","gobo_chieftain":"gobo_planet","magnetic_golem":"golem_cave","stalactite_golem":"golem_cave","granite_golem":"golem_cave","crystal_colossus":"golem_cave","ice_sorcerer":"sorcerers_tower","soul_hunter":"infernal_abyss","infernal_warlock":"infernal_abyss","demonic_overlord":"infernal_abyss","jungle_sprite":"jungle_planet","myconid":"jungle_planet","treant":"jungle_planet","luna_empress":"jungle_planet","novice_sorcerer":"sorcerers_tower","veyes":"planet_of_the_eyes","the_watcher":"planet_of_the_eyes","porcupine":"smelly_planet","rat":"smelly_planet","skunk":"smelly_planet","slimy":"smelly_planet","snake":"swamp_planet","chronofrost_sorcerer":"sorcerers_tower","swampy":"swamp_planet","giant_shoebill":"swamp_planet","zombie":"twilight_zone","vampire":"twilight_zone","werewolf":"twilight_zone","dusk_revenant":"twilight_zone","frostfire_dragon":"dragon_planet","evergreen_dragon":"dragon_planet","sky_dragon":"dragon_planet","elder_dragon":"dragon_planet","pegasus":"constellation_temple","gemini":"constellation_temple","leo":"constellation_temple","taurus":"constellation_temple","draco":"constellation_temple","orion":"constellation_temple"}
   const where = { zone: null, tier: 0, labyrinth: false }
   const shortId = h => (h ? String(h).split("/").pop() : null)
   function combatActionIn(obj) {
@@ -1210,7 +1216,7 @@
       t.style.color = tier >= 4 ? "#ff6a5a" : tier >= 2 ? "#ffcf5a" : "#cfe0ff"
       return t
     }
-    const DUNGEONS = new Set(["chimerical_den", "enchanted_fortress", "pirate_cove", "sinister_circus"])
+    const DUNGEONS = new Set(["chimerical_den", "enchanted_fortress", "pirate_cove", "sinister_circus", "constellation_temple"])
     function tierOf(u) {
       const own = u?.raw?.difficultyTier
       if (typeof own === "number") return own
@@ -2281,7 +2287,7 @@
       let dur
       if (act.effect === "damage") {
         const aoe = ab?.target === "allEnemies" || tg.length > 1
-        if (act.style === "magic") dur = magic(src, tg, act.element, ab, quick)
+        if (act.style === "magic" || act.style === "dragonbreath") dur = magic(src, tg, act.element, ab, quick)
         else if (act.style === "ranged") dur = ranged(src, tg, act.element, aoe, quick, ab)
         else dur = melee(src, tg, act.style, act.element, aoe, quick, !!ab, ab)
         if (ab && BUFF_SECONDS[ab.key]) later(dur * 0.6, () => tg.forEach(({ a }) => addStatus(a, ab.key, "debuff")))
@@ -2292,9 +2298,9 @@
     }
 
     const PROJ = { fireball: "fire_orb", ice_spear: "ice_orb", quick_shot: 1, steady_shot: 1, penetrating_shot: 1, silencing_shot: 1, pestilent_shot: 1, aqua_arrow: 1, flame_arrow: 1 }
-    const GROUND = new Set(["entangle", "water_strike", "firestorm", "flame_blast", "natures_veil", "toxic_pollen", "mana_spring", "frost_surge", "rain_of_arrows", "sweep", "fracturing_impact", "rejuvenate", "heal", "berserk", "frenzy", "toughness", "promote", "critical_aura", "fierce_aura", "mystic_aura", "guardian_aura", "speed_aura", "revive"])
+    const GROUND = new Set(["entangle", "water_strike", "firestorm", "flame_blast", "natures_veil", "toxic_pollen", "mana_spring", "frost_surge", "rain_of_arrows", "sweep", "fracturing_impact", "meteor_shower", "rejuvenate", "heal", "berserk", "frenzy", "toughness", "promote", "critical_aura", "fierce_aura", "mystic_aura", "guardian_aura", "speed_aura", "revive"])
     const RENAME = { frost_surge: "ice_spikes" }
-    const SIZE = { firestorm: 1.75, mana_spring: 1.6, water_strike: 1.5, flame_blast: 1.5, natures_veil: 1.45, toxic_pollen: 1.4, rain_of_arrows: 1.5, cleave: 1.6, sweep: 1.4, fracturing_impact: 1.2, revive: 2, invincible: 1.5 }
+    const SIZE = { firestorm: 1.75, mana_spring: 1.6, water_strike: 1.5, flame_blast: 1.5, natures_veil: 1.45, toxic_pollen: 1.4, rain_of_arrows: 1.5, meteor_shower: 1.7, dragonbreath: 1.6, cleave: 1.6, sweep: 1.4, fracturing_impact: 1.2, revive: 2, invincible: 1.5 }
     function fxSpec(ab) {
       if (!ab) return null
       const k = ab.key
@@ -2306,7 +2312,7 @@
     function specFx(spec, a, delay = 0, dur = 820) {
       if (!spec || (!spec.ground && !spec.on)) return false
       const m = mid(a)
-      return sprite(spec.ground || spec.on, a.x, spec.ground ? a.y + a.s * 0.04 : m.y, a.s * spec.h, { dur, anchor: spec.ground ? "bottom" : "center", delay })
+      return sprite(spec.ground || spec.on, a.x, spec.ground ? a.y + a.s * 0.04 : m.y, a.s * spec.h, { dur, anchor: spec.ground ? "bottom" : "center", delay, flip: spec.on === "dragonbreath" && a.side === "p" })
     }
     function groupFx(spec, group, delay = 0, dur = 900) {
       if (!spec || (!spec.ground && !spec.on) || !group.length) return false
@@ -5693,7 +5699,7 @@
     return { onMessage, ensure }
   })()
 
-  const MONSTERS = {"abyssal_imp":["深渊小鬼","magic","fire"],"acrobat":["杂技师","smash","physical"],"alligator":["夏洛克","slash","physical"],"anchor_shark":["持锚鲨","smash","physical"],"aquahorse":["水马","ranged","water"],"black_bear":["黑熊","stab","physical"],"brine_marksman":["海盐射手","ranged","physical"],"butterjerry":["蝶鼠","stab","physical"],"captain_fishhook":["鱼钩船长","slash","physical"],"centaur_archer":["半人马弓箭手","ranged","physical"],"chronofrost_sorcerer":["霜时巫师","magic","water"],"crab":["螃蟹","smash","physical"],"crystal_colossus":["水晶巨像","stab","physical"],"cyclops":["独眼巨人","smash","physical"],"demonic_overlord":["恶魔霸主","magic","fire"],"deranged_jester":["小丑皇","smash","physical"],"dodocamel":["渡渡驼","smash","physical"],"dryad":["树精","magic","nature"],"dusk_revenant":["黄昏亡灵","ranged","physical"],"elementalist":["元素法师","magic","fire"],"enchanted_bishop":["秘法主教","magic","nature"],"enchanted_king":["秘法国王","slash","physical"],"enchanted_knight":["秘法骑士","slash","physical"],"enchanted_pawn":["秘法士兵","smash","physical"],"enchanted_queen":["秘法王后","magic","water"],"enchanted_rook":["秘法堡垒","ranged","physical"],"eye":["独眼","slash","physical"],"eyes":["叠眼","slash","physical"],"flame_sorcerer":["火焰巫师","magic","fire"],"fly":["苍蝇","smash","physical"],"frog":["青蛙","smash","physical"],"frost_sniper":["霜冻狙击手","ranged","water"],"giant_mantis":["巨螳螂","slash","physical"],"giant_scorpion":["巨蝎","stab","physical"],"giant_shoebill":["鲸头鹳","smash","physical"],"gobo_boomy":["轰轰","magic","fire"],"gobo_chieftain":["哥布林酋长","stab","physical"],"gobo_shooty":["咻咻","ranged","physical"],"gobo_slashy":["砍砍","slash","physical"],"gobo_smashy":["锤锤","smash","physical"],"gobo_stabby":["刺刺","stab","physical"],"granite_golem":["花岗岩魔像","smash","physical"],"griffin":["狮鹫","slash","physical"],"grizzly_bear":["棕熊","slash","physical"],"gummy_bear":["软糖熊","smash","physical"],"ice_sorcerer":["冰霜巫师","magic","water"],"infernal_warlock":["地狱术士","magic","fire"],"jackalope":["鹿角兔","magic","nature"],"juggler":["杂耍者","ranged","physical"],"jungle_sprite":["丛林精灵","magic","nature"],"luna_empress":["月神之蝶","magic","nature"],"magician":["魔术师","magic","fire"],"magnetic_golem":["磁力魔像","smash","physical"],"manticore":["狮蝎兽","ranged","physical"],"marine_huntress":["海洋猎手","ranged","water"],"mimic":["宝箱怪","stab","physical"],"myconid":["蘑菇人","magic","nature"],"nom_nom":["咬咬鱼","stab","physical"],"novice_sorcerer":["新手巫师","magic","water"],"panda":["熊猫","smash","physical"],"polar_bear":["北极熊","smash","physical"],"porcupine":["豪猪","ranged","physical"],"pyre_hunter":["火焰猎手","ranged","fire"],"rabid_rabbit":["疯魔兔","slash","physical"],"rat":["杰瑞","stab","physical"],"red_panda":["小熊猫","slash","physical"],"salamander":["火蜥蜴","magic","fire"],"sea_snail":["蜗牛","smash","physical"],"shadow_archer":["暗影弓手","ranged","physical"],"siren":["海妖","magic","water"],"skunk":["臭鼬","slash","physical"],"slimy":["史莱姆","magic","water"],"snake":["蛇","stab","physical"],"soul_hunter":["灵魂猎手","ranged","physical"],"squawker":["鹦鹉","magic","nature"],"stalactite_golem":["钟乳石魔像","stab","physical"],"swampy":["沼泽虫","smash","physical"],"the_kraken":["克拉肯","ranged","physical"],"the_watcher":["观察者","ranged","physical"],"tidal_conjuror":["潮汐召唤师","magic","water"],"treant":["树人","magic","nature"],"trial_badger":["试炼獾","slash","physical"],"trial_beetle":["试炼甲虫","smash","physical"],"trial_chameleon":["试炼变色龙","ranged","physical"],"trial_dragonfly":["试炼蜻蜓","ranged","physical"],"trial_firefly":["试炼萤火虫","magic","fire"],"trial_hedgehog":["试炼刺猬","magic","nature"],"trial_jellyfish":["试炼水母","magic","water"],"trial_wasp":["试炼黄蜂","stab","physical"],"turtle":["忍者龟","smash","physical"],"vampire":["吸血鬼","stab","physical"],"veyes":["复眼","slash","physical"],"werewolf":["狼人","slash","physical"],"zombie":["僵尸","slash","physical"],"zombie_bear":["僵尸熊","stab","physical"]}
+  const MONSTERS = {"abyssal_imp":["深渊小鬼","magic","fire"],"acrobat":["杂技师","smash","physical"],"alligator":["夏洛克","slash","physical"],"anchor_shark":["持锚鲨","smash","physical"],"aquahorse":["水马","ranged","water"],"black_bear":["黑熊","stab","physical"],"brine_marksman":["海盐射手","ranged","physical"],"butterjerry":["蝶鼠","stab","physical"],"captain_fishhook":["鱼钩船长","slash","physical"],"centaur_archer":["半人马弓箭手","ranged","physical"],"chronofrost_sorcerer":["霜时巫师","magic","water"],"crab":["螃蟹","smash","physical"],"crystal_colossus":["水晶巨像","stab","physical"],"cyclops":["独眼巨人","smash","physical"],"demonic_overlord":["恶魔霸主","magic","fire"],"deranged_jester":["小丑皇","smash","physical"],"dodocamel":["渡渡驼","smash","physical"],"dryad":["树精","magic","nature"],"dusk_revenant":["黄昏亡灵","ranged","physical"],"elementalist":["元素法师","magic","fire"],"enchanted_bishop":["秘法主教","magic","nature"],"enchanted_king":["秘法国王","slash","physical"],"enchanted_knight":["秘法骑士","slash","physical"],"enchanted_pawn":["秘法士兵","smash","physical"],"enchanted_queen":["秘法王后","magic","water"],"enchanted_rook":["秘法堡垒","ranged","physical"],"eye":["独眼","slash","physical"],"eyes":["叠眼","slash","physical"],"flame_sorcerer":["火焰巫师","magic","fire"],"fly":["苍蝇","smash","physical"],"frog":["青蛙","smash","physical"],"frost_sniper":["霜冻狙击手","ranged","water"],"giant_mantis":["巨螳螂","slash","physical"],"giant_scorpion":["巨蝎","stab","physical"],"giant_shoebill":["鲸头鹳","smash","physical"],"gobo_boomy":["轰轰","magic","fire"],"gobo_chieftain":["哥布林酋长","stab","physical"],"gobo_shooty":["咻咻","ranged","physical"],"gobo_slashy":["砍砍","slash","physical"],"gobo_smashy":["锤锤","smash","physical"],"gobo_stabby":["刺刺","stab","physical"],"granite_golem":["花岗岩魔像","smash","physical"],"griffin":["狮鹫","slash","physical"],"grizzly_bear":["棕熊","slash","physical"],"gummy_bear":["软糖熊","smash","physical"],"ice_sorcerer":["冰霜巫师","magic","water"],"infernal_warlock":["地狱术士","magic","fire"],"jackalope":["鹿角兔","magic","nature"],"juggler":["杂耍者","ranged","physical"],"jungle_sprite":["丛林精灵","magic","nature"],"luna_empress":["月神之蝶","magic","nature"],"magician":["魔术师","magic","fire"],"magnetic_golem":["磁力魔像","smash","physical"],"manticore":["狮蝎兽","ranged","physical"],"marine_huntress":["海洋猎手","ranged","water"],"mimic":["宝箱怪","stab","physical"],"myconid":["蘑菇人","magic","nature"],"nom_nom":["咬咬鱼","stab","physical"],"novice_sorcerer":["新手巫师","magic","water"],"panda":["熊猫","smash","physical"],"polar_bear":["北极熊","smash","physical"],"porcupine":["豪猪","ranged","physical"],"pyre_hunter":["火焰猎手","ranged","fire"],"rabid_rabbit":["疯魔兔","slash","physical"],"rat":["杰瑞","stab","physical"],"red_panda":["小熊猫","slash","physical"],"salamander":["火蜥蜴","magic","fire"],"sea_snail":["蜗牛","smash","physical"],"shadow_archer":["暗影弓手","ranged","physical"],"siren":["海妖","magic","water"],"skunk":["臭鼬","slash","physical"],"slimy":["史莱姆","magic","water"],"snake":["蛇","stab","physical"],"soul_hunter":["灵魂猎手","ranged","physical"],"squawker":["鹦鹉","magic","nature"],"stalactite_golem":["钟乳石魔像","stab","physical"],"swampy":["沼泽虫","smash","physical"],"the_kraken":["克拉肯","ranged","physical"],"the_watcher":["观察者","ranged","physical"],"tidal_conjuror":["潮汐召唤师","magic","water"],"treant":["树人","magic","nature"],"trial_badger":["试炼獾","slash","physical"],"trial_beetle":["试炼甲虫","smash","physical"],"trial_chameleon":["试炼变色龙","ranged","physical"],"trial_dragonfly":["试炼蜻蜓","ranged","physical"],"trial_firefly":["试炼萤火虫","magic","fire"],"trial_hedgehog":["试炼刺猬","magic","nature"],"trial_jellyfish":["试炼水母","magic","water"],"trial_wasp":["试炼黄蜂","stab","physical"],"turtle":["忍者龟","smash","physical"],"vampire":["吸血鬼","stab","physical"],"veyes":["复眼","slash","physical"],"werewolf":["狼人","slash","physical"],"zombie":["僵尸","slash","physical"],"zombie_bear":["僵尸熊","stab","physical"],"draco":["天龙座","magic","fire"],"elder_dragon":["远古巨龙","slash","physical"],"evergreen_dragon":["常青龙","smash","physical"],"frostfire_dragon":["冰火龙","magic","water"],"gemini":["双子座","magic","water"],"leo":["狮子座","slash","physical"],"orion":["猎户座","ranged","physical"],"pegasus":["飞马座","ranged","physical"],"sky_dragon":["天空龙","stab","physical"],"taurus":["金牛座","smash","physical"]}
   const WEAPON_AXIS = {"arcane_bow":[16,257,52,2],"arcane_crossbow":[5,88,128,88],"arcane_fire_staff":[13,379,58,8],"arcane_nature_staff":[26,270,26,2],"arcane_water_staff":[12,349,71,7],"azure_bulwark":[75,210,75,8],"azure_mace":[7,189,147,24],"azure_spear":[20,399,19,9],"azure_sword":[9,235,183,5,0.118],"birch_bow":[13,304,58,1,0.463],"birch_crossbow":[58,172,58,7],"birch_fire_staff":[17,397,30,8,0.765],"birch_nature_staff":[11,266,27,2],"birch_water_staff":[10,332,59,9],"blazing_trident":[10,402,46,12,0.295],"blooming_trident":[27,437,63,12],"burble_bulwark":[58,164,61,6],"burble_mace":[7,186,152,22],"burble_spear":[20,400,25,9],"burble_sword":[7,200,148,3,0.161],"cedar_bow":[10,269,60,1,0.418],"cedar_crossbow":[10,176,54,9,0.184],"cedar_fire_staff":[8,309,67,7],"cedar_nature_staff":[7,260,48,0],"cedar_water_staff":[7,336,67,4],"chaotic_flail":[-11,160,164,37],"cheese_bulwark":[65,178,65,7],"cheese_mace":[6,203,161,23],"cheese_spear":[24,378,25,9],"cheese_sword":[12,213,153,4,0.14],"crimson_bulwark":[65,180,65,7],"crimson_mace":[6,190,153,22],"crimson_spear":[18,371,19,9],"crimson_sword":[12,261,175,5,0.128],"cursed_bow":[24,337,65,10],"frost_staff":[12,360,64,3],"furious_spear":[42,436,40,12],"ginkgo_bow":[6,307,44,2,0.442],"ginkgo_crossbow":[46,203,46,8],"ginkgo_fire_staff":[10,295,63,7],"ginkgo_nature_staff":[13,353,43,3],"ginkgo_water_staff":[13,358,58,10],"gobo_boomstick":[6,279,81,13,0.661],"gobo_defender":[144,240,6,8,0.172],"gobo_shooter":[33,105,112,33],"gobo_slasher":[6,203,159,-6],"gobo_smasher":[1,214,163,4],"gobo_stabber":[6,184,139,3,0.172],"granite_bludgeon":[6,192,161,7],"griffin_bulwark":[75,211,75,11],"holy_bulwark":[73,196,75,8],"holy_mace":[7,208,156,21],"holy_spear":[23,390,25,10],"holy_sword":[8,222,176,6,0.117],"infernal_battlestaff":[-2,387,96,-1],"jackalope_staff":[10,353,60,0],"purpleheart_bow":[21,311,54,3,0.452],"purpleheart_crossbow":[10,99,126,99],"purpleheart_fire_staff":[15,406,37,8],"purpleheart_nature_staff":[27,271,25,2],"purpleheart_water_staff":[11,305,61,8],"rainbow_bulwark":[32,230,32,8],"rainbow_mace":[21,288,74,12],"rainbow_spear":[7,372,23,9],"rainbow_sword":[35,299,38,6,0.117],"redwood_bow":[13,309,100,1,0.424],"redwood_crossbow":[-1,169,72,13],"redwood_fire_staff":[11,288,30,8],"redwood_nature_staff":[12,304,48,2],"redwood_water_staff":[10,341,64,6],"regal_sword":[6,241,177,6,0.1],"rippling_trident":[14,375,63,10,0.324],"snake_fang_dirk":[4,14,184,62,0.214],"soul_hunter_crossbow":[21,168,56,5],"spiked_bulwark":[69,223,87,9],"stalactite_spear":[7,378,22,9],"sundering_crossbow":[44,237,44,8],"vampire_fang_dirk":[2,6,171,34,0.201],"vampiric_bow":[28,386,42,4],"verdant_bulwark":[70,195,72,8],"verdant_mace":[6,194,155,23],"verdant_spear":[6,374,25,8,0.723],"verdant_sword":[7,247,178,5,0.105],"werewolf_slasher":[15,273,205,35],"wooden_bow":[15,297,39,3,0.459],"wooden_crossbow":[23,186,71,8,0.202],"wooden_fire_staff":[8,319,62,7],"wooden_nature_staff":[27,251,28,2,0.602],"wooden_water_staff":[9,330,59,4],"rig:arcane_crossbow":[0,63,200,63],"rig:birch_crossbow":[0,57,200,57],"rig:cedar_crossbow":[0,46,200,46],"rig:ginkgo_crossbow":[0,43,200,43],"rig:purpleheart_crossbow":[0,39,200,39],"rig:redwood_crossbow":[0,47,200,47],"rig:soul_hunter_crossbow":[0,52,200,52],"rig:sundering_crossbow":[0,61,200,61],"rig:wooden_crossbow":[0,53,200,53]}
   const RIG_GRIP = {"rig:bishops_codex":[71,83],"rig:tome_of_healing":[71,83],"rig:tome_of_the_elements":[72,83]}
   const GRIPS = {
@@ -5728,8 +5734,8 @@
       ["npm/pixi-filters@6.1.5/dist/pixi-filters.js", "sha384-wOxcZA+vaqcNDmX7OgdhG7HetEjyw12tVVIUix+CShtNNE3TJRSlg40M2bfkYpEg"],
     ]
     const LIB_HOSTS = ["https://cdn.jsdelivr.net/", "https://fastly.jsdelivr.net/", "https://gcore.jsdelivr.net/"]
-    const COLOR = { fire: 0xff6a2b, water: 0x3fb4ff, nature: 0x62d65a, physical: 0xffe3a3, heal: 0x6cff9a, buff: 0xffd84a }
-    const SKILL_COL = { toxic_pollen: 0xa45cff, natures_veil: 0xc77dff, life_drain: 0xc8306e }
+    const COLOR = { fire: 0xff6a2b, water: 0x3fb4ff, nature: 0x62d65a, physical: 0xffe3a3, dragonbreath: 0xc08bff, heal: 0x6cff9a, buff: 0xffd84a }
+    const SKILL_COL = { toxic_pollen: 0xa45cff, natures_veil: 0xc77dff, life_drain: 0xc8306e, meteor_shower: 0xffb04a }
     const TOXIC = [0x8a3fd8, 0xa45cff, 0x6a2aa8, 0x9be15d]
     const FRAG = `in vec2 vTextureCoord;
 out vec4 finalColor;
@@ -6967,7 +6973,7 @@ void main(){
     }
     MT["quad:magic"] = MT["quad:ranged"]
     MT["fly:magic"] = MT["fly:ranged"]
-    const STILL_BOW = new Set(["girl_pyre_hunter", "girl_shadow_archer", "girl_centaur_archer", "girl_brine_marksman", "girl_frost_sniper", "girl_gobo_shooty"])
+    const STILL_BOW = new Set(["girl_pyre_hunter", "girl_shadow_archer", "girl_centaur_archer", "girl_brine_marksman", "girl_frost_sniper", "girl_gobo_shooty", "girl_pegasus"])
     function monsterActions(id, def) {
       const tmpl = def.tmpl
       if (!MT[tmpl] || ACTIONS[id]?.__tmpl) return
@@ -7008,6 +7014,12 @@ void main(){
           }
         set[name] = { ...act, keys }
       }
+      const hold = (back, out, extra = {}) => ({ rel: true, dur: 1900, shot: 360, hit: 720, from: "head", keys: [{ t: 0, a: {} }, { t: 270, e: "out", a: back, x: -0.04, ...extra }, { t: 360, e: "in", a: out, x: 0.06 }, { t: 900, a: { ...out, torso: out.torso * 0.8 }, x: 0.05 }, { t: 1500, a: out, x: 0.055 }, { t: 1900, a: {} }] })
+      set["skill:dragonbreath"] =
+        tmpl === "quad" ? hold({ head: -28, torso: -8, leg_fn: 12, leg_ff: 8 }, { head: 16, torso: 3 })
+        : tmpl === "blob" ? hold({ sq: 10, head: -24, limbs: -30 }, { sq: -8, torso: 5, head: 14, limbs: 25 })
+        : tmpl === "fly" ? hold({ torso: -22 }, { torso: 9 }, { y: 0.1 })
+        : hold({ torso: -10, arm_m: -30, arm_o: -30 }, { torso: 10, arm_m: 20, arm_o: 20 })
       ACTIONS[id] = Object.assign(set, ACTIONS[id])
     }
     ACTIONS["player:great"] = {
@@ -7158,7 +7170,7 @@ void main(){
     ACTIONS["player:spear:shield"] = shifted(ACTIONS["player:spear"], [0, 0, 0], [-0.12, -0.15, 0], ["cast", "dead"])
     const offOf = id => {
       const k = String(id || "")
-      return !k ? "" : /dirk|defender/.test(k) ? "dagger" : /codex|tome/.test(k) ? "book" : /eye_watch|relic/.test(k) ? "relic" : "shield"
+      return !k ? "" : /dirk|defender/.test(k) ? "dagger" : /codex|tome/.test(k) ? "book" : /eye_watch|explorers_watch|relic/.test(k) ? "relic" : "shield"
     }
     const OFF_TRACKS = {
       book: {
@@ -7572,6 +7584,8 @@ void main(){
     function teardown(a) {
       const fs = new Set([a.filter])
       a.cont.destroy(GONE)
+      for (const s of a.chg?.orbs || []) s.destroyed || s.destroy(GONE)
+      a.chg = null
       for (const f of fs) f?.destroy?.()
     }
     function clearFx() {
@@ -7622,7 +7636,7 @@ void main(){
         ),
       )
     }
-    const DUNGEON_ZONES = new Set(["chimerical_den", "enchanted_fortress", "pirate_cove", "sinister_circus"])
+    const DUNGEON_ZONES = new Set(["chimerical_den", "enchanted_fortress", "pirate_cove", "sinister_circus", "constellation_temple"])
     function tierOfU(u) {
       const own = u?.raw?.difficultyTier
       if (typeof own === "number") return own
@@ -7851,13 +7865,14 @@ void main(){
         g.roundRect(-w / 2 - 1, y - 1, w + 2, 9, 2).fill({ color: 0x000000, alpha: 0.6 })
         if (f > 0) g.roundRect(-w / 2, y, w * Math.min(1, f), 7, 2).fill(c1)
       }
-      bar(16, hpF, 0xd93b3b)
-      bar(25, mp / maxMp, 0x2f6fd9)
+      const y = a.label.visible ? Math.min(21, Math.max(16, Math.round(2 + a.label.height))) : 16
+      bar(y, hpF, 0xd93b3b)
+      bar(y + 9, mp / maxMp, 0x2f6fd9)
       if (!a.hpT.visible) return
       a.hpT.text = `${fmt(Math.max(0, a.hp))}/${fmt(a.maxHp)}`
-      a.hpT.position.set(0, 19.5)
+      a.hpT.position.set(0, y + 3.5)
       a.mpT.text = `${fmt(mp)}/${fmt(maxMp)}`
-      a.mpT.position.set(0, 28.5)
+      a.mpT.position.set(0, y + 12.5)
       a.hpT.alpha = a.mpT.alpha = a.hpT.width <= w + 6 ? 1 : 0
     }
 
@@ -8060,7 +8075,10 @@ void main(){
           return { tex: t, grip: RIG_GRIP["rig:" + k] || [t.width / 2, t.height / 2], axis }
         }
         const h = id && Doll.held(id)
-        if (!h) return null
+        if (!h) {
+          const ic = await gameIcon(iid)
+          return ic && { tex: ic.tex, grip: [ic.tex.width / 2, ic.tex.height / 2], k: /watch/.test(iid) ? 0.2 : 0.3 }
+        }
         const t = await loadMip(h.path)
         return { tex: new P.Texture({ source: t.source, frame: new P.Rectangle(...h.rect) }), grip: h.grip, axis: WEAPON_AXIS[String(id).replace(/_refined$/, "")] }
       }
@@ -8528,7 +8546,7 @@ void main(){
     }
 
     const K = h => h / 120
-    const ELEM_COL = { mana: 0x8f9cff, fire: 0xff7a2a, water: 0x5ac8ff, nature: 0x62d65a, heal: 0x6cff9a, buff: 0xffd84a, physical: 0xffe3a3 }
+    const ELEM_COL = { mana: 0x8f9cff, fire: 0xff7a2a, water: 0x5ac8ff, nature: 0x62d65a, heal: 0x6cff9a, buff: 0xffd84a, physical: 0xffe3a3, dragonbreath: 0xc08bff }
     const FIRE = [0xffb848, 0xff8a2a, 0xff6a1a, 0xffd070]
     function flameColumn(x, y, w, h, dur, { rate = 3 } = {}) {
       light(x, y - h * 0.4, 0xff7a2a, Math.max(w, h) * 0.8, dur, 1.2)
@@ -8773,9 +8791,9 @@ void main(){
       emit(x, y, { n: 12, tex: "streak", color: [color, 0xffffff], size: 0.45, speed: r * 7, gravity: 600, drag: 0.08, life: 320 })
     }
     const claws = (x, y, r, dir, color) => [-1, 0, 1].forEach(k => slashArc(x + dir * k * r * 0.12, y + k * r * 0.22, r, dir, color, { tilt: 0.5, width: 0.6, dur: 280 }))
-    function circle(a, element, dur) {
+    function circle(a, element, dur, h = a.h) {
       const color = typeof element === "number" ? element : (ELEM_COL[element] ?? 0xffe680)
-      const R = a.h * 0.75
+      const R = h * 0.75
       const c = new P.Container()
       c.position.set(a.x0 + (a.dash || 0), a.y0)
       c.scale.set(1, 0.32)
@@ -9113,6 +9131,18 @@ void main(){
       const g = sp.toGlobal(new P.Point(q.p.pivot[0] + (q.tip[0] - q.p.pivot[0]) * inner, q.p.pivot[1] + (q.tip[1] - q.p.pivot[1]) * inner))
       return world.toLocal(g)
     }
+    function mouthsOf(a) {
+      const R = a.rig
+      if (R?.def.mouths && !R.fallen) {
+        const at = R.def.mouths.map(([n, x, y]) => {
+          const q = R.by[n]
+          return q && !q.s.destroyed ? world.toLocal(q.s.toGlobal(new P.Point(x - q.p.at[0], y - q.p.at[1]))) : null
+        })
+        if (at.every(Boolean)) return at
+      }
+      const m = R?.def.face !== "right" && mouthOf(a)
+      return [m || { x: a.x0 + (a.dash || 0) + a.dir * a.h * 0.2, y: a.y0 - a.h * 0.6 }]
+    }
     function mouthOf(a) {
       const q = a.rig?.by.head || (a.rig?.def.tmpl === "fish" && a.rig.by.torso)
       if (!q || a.rig.fallen || q.s.destroyed) return null
@@ -9200,7 +9230,7 @@ void main(){
       const k = textK()
       const tx = new P.Text({ text, style: { fontFamily: "sans-serif", fontSize: 22 * k, fontWeight: "900", fill: new P.Color(color).toHex(), stroke: { color: "#000", width: 5 * k }, dropShadow: { color: "#000", blur: 6 * k, distance: 0, alpha: 0.9 } } })
       tx.anchor.set(0.5)
-      const y = a.y0 - a.h * 1.25
+      const y = Math.max(a.y0 - a.h * 1.25, 44 + 14 * k)
       tx.position.set(a.x0, y)
       textLayer.addChild(tx)
       tween(1000, p => {
@@ -10031,8 +10061,9 @@ void main(){
       ripple(a.x0, a.y0, a.h * 1.1, 0xc8306e, { n: 3, dur: 700, gap: 200 })
     }
 
-    const AREA = new Set(["natures_veil", "toxic_pollen", "firestorm", "flame_blast", "frost_surge", "mana_spring", "rain_of_arrows", "crippling_slash", "sweep", "fracturing_impact"])
-    const AREA_TURN = new Set(["rain_of_arrows", "crippling_slash", "sweep"])
+    const AREA = new Set(["natures_veil", "toxic_pollen", "firestorm", "flame_blast", "frost_surge", "mana_spring", "rain_of_arrows", "crippling_slash", "sweep", "fracturing_impact", "meteor_shower"])
+    const SHEETS = new Set([...AREA, "dragonbreath"])
+    const AREA_TURN = new Set(["rain_of_arrows", "crippling_slash", "sweep", "meteor_shower"])
     const AREA_LEFT = new Set(["rain_of_arrows"])
     const AREA_DUR = 1500
     const AREA_LEAD = 560
@@ -10040,7 +10071,7 @@ void main(){
     const areaFrames = {}
     function loadArea(key) {
       const n = "area_" + key
-      if (!AREA.has(key) || !Assets.has("fx", n)) return
+      if (!SHEETS.has(key) || !Assets.has("fx", n)) return
       areaLoad[key] ||= loadMip(`fx/${n}.webp`)
         .then(t => {
           const fw = t.width / 2
@@ -10063,7 +10094,7 @@ void main(){
       const k = w / fr[0].width
       const flip = AREA_TURN.has(key) && (AREA_LEFT.has(key) ? dir > 0 : dir < 0)
       s.scale.set(flip ? -k : k, k)
-      s.blendMode = "add"
+      s.blendMode = key === "meteor_shower" ? "screen" : "add"
       s.alpha = many && list[0].side === "p" ? 0.45 : 0.95
       smokeLayer.addChild(s)
       tween(AREA_DUR, p => {
@@ -10071,6 +10102,166 @@ void main(){
         s.texture = fr[Math.min(7, Math.floor(p * 8))]
         if (p >= 1) s.destroy()
       })
+    }
+
+    const BREATH = { elder_dragon: [0x9a2cff, 0xffa52a], frostfire_dragon: [0x2a9cff, 0xff5414], evergreen_dragon: [0x12cc84, 0xa8f060], sky_dragon: [0x2a8cff, 0x9adcff], draco: [0xff5a1a, 0xffb830] }
+    const breathCol = a => BREATH[String(a.kind || "").replace(/^girl_/, "")] || [0x9a50ff, 0xff7ac8]
+    const CHARGE_MS = 5000
+    const chgH = a => (a.side === "m" ? Math.min(a.h, (a.box || a.h) * 0.8) : a.h)
+    function chargeFrame(a, t) {
+      const key = shortId(a.u?.ability)
+      const broken = isStunned(a, t) || !!a.u?.stunned || !!a.u?.silenced
+      const on = !a.dead && (t < (a.chgHold || 0) || (t >= (a.chgOff || 0) && CHARGED.has(key) && !broken)) && !(many && a.side === "p" && a !== units.p[0])
+      const C = a.chg
+      if (!on) {
+        if (!C) return
+        a.chg = null
+        for (const s of C.orbs) s.destroyed || s.destroy(GONE)
+        if (a.dead || t < (a.chgOff || 0) || !broken) return
+        banner(a, L("蓄力打断", "Interrupted"), 0xc8d2e8)
+        for (const p of C.at()) {
+          emit(p.x, p.y, { n: 26, color: C.cols, size: 0.4, size1: 0.05, speed: 260, gravity: 500, drag: 0.2, life: 800 })
+          emit(p.x, p.y, { n: 6, tex: "smoke", color: 0x4a4458, alpha: 0.5, size: 0.4, size1: 1.2, speed: 60, up: 30, life: 900 })
+        }
+        return
+      }
+      if (!C) {
+        if (!CHARGED.has(key)) return
+        const breath = key === "dragonbreath"
+        const cols = breath ? breathCol(a) : [0xffb04a, 0x9a6cff]
+        const at = breath ? () => mouthsOf(a) : () => [{ x: a.x0 + (a.dash || 0), y: a.y0 - a.h * 1.35 }]
+        loadArea(key)
+        a.chg = { key, t0: t, next: 0, cols, at, orbs: at().map((_, k) => {
+          const c = new P.Container()
+          for (const [tint, s, al] of [[cols[k % cols.length], 1, 0.8], [0xffffff, 0.42, 0.95]]) {
+            const d = new P.Sprite(dot)
+            d.anchor.set(0.5)
+            d.tint = tint
+            d.scale.set(s)
+            d.alpha = al
+            c.addChild(d)
+          }
+          for (let r = 0; r < 4; r++) {
+            const d = new P.Sprite(rayTex)
+            d.anchor.set(0, 0.5)
+            d.tint = cols[(k + 1) % cols.length]
+            d.rotation = (r * Math.PI) / 2
+            d.scale.set(0.45, 0.35)
+            d.alpha = 0.7
+            c.addChild(d)
+          }
+          fxLayer.addChild(c)
+          return c
+        }) }
+        banner(a, (abilityInfo("/abilities/" + key)?.name || "") + L(" 蓄力", " …"), cols[0])
+        return
+      }
+      const p = Math.min(1, (t - C.t0) / CHARGE_MS)
+      const at = C.at()
+      C.orbs.forEach((c, k) => {
+        const T = at[k] || at[0]
+        if (c.destroyed || !T) return
+        c.position.set(T.x, T.y)
+        c.rotation = t / 420
+        c.scale.set((chgH(a) / dot.width) * (0.22 + 0.5 * p) * (1 + 0.1 * Math.sin(t / (90 - 40 * p))))
+        if (Math.random() < 0.35 + 0.5 * p) {
+          const an = Math.random() * Math.PI * 2
+          const r = a.h * (0.4 + Math.random() * 0.45)
+          emit(T.x + Math.cos(an) * r, T.y + Math.sin(an) * r, { n: 1, color: [...C.cols, 0xffffff], size: 0.3 * K(a.h), size1: 0.12 * K(a.h), speed: 1, life: 380, to: () => C.at()[k], pull: 26, drag: 0.02, fadeIn: 0.3 })
+        }
+      })
+      if (p > 0.6) a.jig = Math.max(a.jig, 0.12 + 0.2 * p)
+      if (t < C.next) return
+      C.next = t + 1100
+      circle(a, C.cols[0], 1400, chgH(a))
+      for (const T of at) light(T.x, T.y, C.cols[0], chgH(a) * (0.5 + 0.6 * p), 1000, 0.6 + 0.6 * p)
+      if (C.key === "meteor_shower") {
+        for (const b of units[a.side === "p" ? "m" : "p"]) if (!b.dead) ripple(b.x0, b.y0, b.h * 0.8, C.cols[0], { n: 2, dur: 900, gap: 200 })
+        emit(at[0].x, at[0].y, { n: 10, color: [0xffe9b0, 0x9a6cff, 0xffffff], size: 0.4, size1: 0.05, speed: 30, life: 1100, jitter: a.h * 1.6, flat: 0.35, fadeIn: 0.3 })
+      }
+    }
+    const BREATH_MS = 1150
+    function breathJet(src, a, k, cols, solo) {
+      const fr = areaFrames.dragonbreath
+      const mouth = () => mouthsOf(src)[k] || mouthsOf(src)[0]
+      const c = new P.Container()
+      smokeLayer.addChild(c)
+      const jets = fr ? (solo ? [[cols[0], 1, 1], [cols[0], 0.8, 0.7], [cols[1], 0.5, 0.8]] : [[cols[k % cols.length], 1, 1], [cols[k % cols.length], 0.7, 0.7]]) : []
+      const sp = jets.map(([tint, , alpha]) => {
+        const s = new P.Sprite(fr[0])
+        s.anchor.set(0, 0.5)
+        s.tint = tint
+        s.alpha = alpha
+        s.blendMode = "screen"
+        c.addChild(s)
+        return s
+      })
+      let next = 0
+      const col = solo ? cols[0] : cols[k % cols.length]
+      tween(BREATH_MS, p => {
+        if (c.destroyed) return
+        if (p >= 1 || src.dead) return c.destroy(GONE)
+        const A = mouth()
+        const B = mid(a)
+        if (!solo) B.y += (k ? -0.22 : 0.22) * a.h
+        const ang = Math.atan2(B.y - A.y, B.x - A.x)
+        const L2 = Math.hypot(B.x - A.x, B.y - A.y)
+        c.position.set(A.x, A.y)
+        c.rotation = ang
+        const f = p < 0.24 ? Math.floor((p / 0.24) * 3) : p < 0.78 ? 3 + (Math.floor((p - 0.24) / 0.09) % 3) : 6 + Math.floor((p - 0.78) / 0.11)
+        sp.forEach((s, i) => {
+          s.texture = fr[Math.min(7, i ? Math.max(0, f - (i % 2)) : f)]
+          const sx = (L2 + a.h * 0.6) / s.texture.width
+          s.scale.set(sx, (B.x < A.x ? -1 : 1) * Math.max((a.h * 1.25) / s.texture.height, Math.min(sx, (a.h * 1.9) / s.texture.height)) * jets[i][1] * (i % 2 ? -1 : 1))
+        })
+        const n = now()
+        if (n < next) return
+        next = n + 45
+        const full = p > 0.2 && p < 0.8
+        emit(A.x, A.y, { n: 1, color: col, size: 0.4 * K(a.h), size1: 0.1, speed: L2 * 2.6, angle: ang, spread: 0.32, drag: 0.4, life: 480 })
+        emit(A.x, A.y, { n: 2, tex: "streak", color: [col, cols[1]], size: 0.5 * K(a.h), speed: L2 * 3, angle: ang, spread: 0.24, life: 340 })
+        if (!full) return
+        emit(B.x, B.y, { n: 2, color: [col, cols[1]], size: 0.35 * K(a.h), size1: 0.05, speed: 300, angle: ang, spread: 2, gravity: 200, drag: 0.2, life: 520, jitter: a.h * 0.4 })
+        a.jig = Math.max(a.jig, 0.45)
+      })
+    }
+
+    const CONSTELLATIONS = new Set(["pegasus", "gemini", "leo", "taurus", "draco", "orion"])
+    function ringFrame(a, t) {
+      if (!a.rig || !CONSTELLATIONS.has(String(a.kind).replace(/^girl_/, ""))) return
+      if (!a.starRing) {
+        const c = new P.Container()
+        for (const [r, gaps, stars, dots] of [[100, 9, 3, 2], [82, 7, 2, 3]]) {
+          const g = new P.Graphics()
+          for (let k = 0; k < gaps; k++) {
+            const s = (k / gaps) * Math.PI * 2 + (k % 2) * 0.12
+            const e = s + ((Math.PI * 2) / gaps) * (k % 3 ? 0.82 : 0.55)
+            g.moveTo(Math.cos(s) * r, Math.sin(s) * r).arc(0, 0, r, s, e).stroke({ color: 0xffb648, width: 1.3, cap: "round" })
+          }
+          const g2 = new P.Graphics()
+          g.addChild(g2)
+          for (let k = 0; k < stars; k++) {
+            const an = (k / stars) * Math.PI * 2 + r
+            g2.star(Math.cos(an) * r, Math.sin(an) * r, 8, 6, 2.2).fill(0xffc860)
+          }
+          for (let k = 0; k < dots; k++) {
+            const an = (k / dots) * Math.PI * 2 + 1 + r
+            g2.circle(Math.cos(an) * r, Math.sin(an) * r, 2.2).fill(0xffb648)
+          }
+          c.addChild(g)
+        }
+        c.alpha = 0
+        a.cont.addChildAt(c, a.cont.getChildIndex(a.shadow) + 1)
+        a.starRing = c
+      }
+      const c = a.starRing
+      c.alpha = Math.max(0, Math.min(0.9, c.alpha + (a.dead ? -dt : dt) * 2))
+      c.visible = c.alpha > 0
+      if (!c.visible) return
+      c.position.set(0, -a.h * 0.52)
+      c.scale.set((a.h * 0.62) / 100)
+      c.children[0].rotation = t / 9000
+      c.children[1].rotation = -t / 6500
     }
 
     const SKILL_FX = {
@@ -10087,6 +10278,18 @@ void main(){
       },
       flame_blast: { hit: blaze },
       firestorm: { hit: blaze },
+      dragonbreath: {},
+      meteor_shower: {
+        hit: ({ tgs }) => {
+          if (!tgs.length) return
+          const S = span(tgs.map(([a]) => a))
+          tgs.forEach(([a]) => decal("scorch", a.x0, a.y0, a.h * 0.6, { color: 0xffb04a }))
+          light(S.cx, S.ground - S.h * 0.3, 0xffb04a, S.w * 0.6, 900, 0.7)
+          emit(S.cx, S.ground - S.h * 0.5, { n: 30, color: [0xffd890, 0xffb04a, 0x9a6cff], size: 0.32 * K(S.h), size1: 0.05, speed: 60, up: 40, life: 1600, jitter: S.w, flat: 0.4 })
+          zoomBlur(S.cx, S.ground - S.h * 0.5, 260, 0.05)
+          shake = Math.max(shake, 1)
+        },
+      },
       cleave: {
         hit: ({ src, tgs, color, area }) => {
           if (!tgs.length) return
@@ -10336,6 +10539,21 @@ void main(){
         later(60, () => slashArc(mid(a).x, mid(a).y, a.h * 0.6, src.dir, 0xff3b3b, { tilt: 0.9 }))
       }),
       crippling_slash: onEach((a, src, color) => slashArc(a.x0, a.y0 - a.h * 0.15, a.h * 0.6, src.dir, color, { tilt: 1.15, width: 1.2 })),
+      dragonbreath: onEach((a, src) => {
+        const m = mid(a)
+        const [c1, c2] = breathCol(src)
+        const kind = String(src.kind).replace(/^girl_/, "")
+        shockRing(m.x, m.y, a.h * 1.6, c2)
+        light(m.x, m.y, c1, a.h * 1.4, 700, 0.8)
+        emit(m.x, m.y, { n: 26, color: [c1, c2], size: 0.42 * K(a.h), size1: 0.06, speed: 420, drag: 0.12, gravity: 160, life: 900 })
+        if (/draco|frostfire/.test(kind)) fireExplosion(m.x, m.y, a.h * 0.4)
+        if (kind === "frostfire_dragon") iceSpikes(a.x0, a.y0, a.h * 0.7, a.h * 0.8, { n: 5 })
+        if (kind === "evergreen_dragon") leaves(a, true)
+        decal("scorch", a.x0, a.y0, a.h * 0.6, { color: c1 })
+        zoomBlur(m.x, m.y, 240, 0.05)
+        shake = Math.max(shake, 0.9)
+      }),
+      meteor_shower: onEach(a => fireExplosion(a.x0, a.y0 - a.h * 0.2, a.h * 0.6)),
       scratch: onEach((a, src) => claws(mid(a).x, mid(a).y, a.h * 0.5, src.dir, 0xffe3a3)),
     }
     for (const [k, f] of Object.entries(MAIN)) (SKILL_FX[k] ||= {}).main = f
@@ -10354,6 +10572,14 @@ void main(){
           emit(T.x + Math.cos(an) * r, T.y + Math.sin(an) * r, { n: 1, color: [0xe6c2ff, 0xb46cff], size: 0.3, speed: 1, life: 300, to: from, pull: 40, drag: 0.02, fadeIn: 0.3 })
         }
       })
+    }
+    SKILL_FX.dragonbreath.release = ({ src, all }) => {
+      const cols = breathCol(src)
+      const n = mouthsOf(src).length
+      all.forEach(a => {
+        for (let k = 0; k < n; k++) breathJet(src, a, k, cols, n === 1)
+      })
+      focusOn(src.x0, src.y0 - src.h * 0.5, 0.06, 900)
     }
     const podAt = S => ({ x: S.cx, y: S.ground - S.h * 1.35 })
     SKILL_FX.natures_veil.release = ({ src, all, flight, from }) => {
@@ -10435,7 +10661,7 @@ void main(){
           continue
         }
         const isSkill = !!e.ab
-        const color = SKILL_COL[e.ab?.key] ?? (COLOR[e.element] || COLOR.physical)
+        const color = (e.ab?.key === "dragonbreath" && src && breathCol(src)[0]) || (SKILL_COL[e.ab?.key] ?? (COLOR[e.element] || COLOR.physical))
         if (e.effect === "heal" || e.effect === "regen") {
           if (src) {
             play1(src, "cast")
@@ -10470,13 +10696,18 @@ void main(){
         }
         const sets = ["attack", "attack2", "attack3", "attack4"].filter(n => actionOf(src.kind, n)).concat(src.off === "dagger" ? ["off:stab", "off:slash"] : [])
         const name = isSkill ? (actionOf(src.kind, "skill:" + e.ab.key) ? "skill:" + e.ab.key : e.ab.target === "allEnemies" && actionOf(src.kind, "skill:all") ? "skill:all" : "skill") : sets[Math.floor(Math.random() * sets.length)] || "attack"
-        const act = play1(src, name)
+        let act = play1(src, name)
+        if (isSkill && CHARGED.has(e.ab.key)) {
+          if (!name.endsWith(e.ab.key)) act = { ...play1(src, "cast"), ...(e.ab.key === "dragonbreath" ? { shot: 300, hit: 660, from: "head" } : { hit: 860 }) }
+          src.chgHold = now() + (act.shot ?? act.hit * 0.5)
+          src.chgOff = now() + Math.max(act.dur || 0, act.hit)
+        }
         const recipe = isSkill ? SKILL_FX[e.ab.key] : null
         if (e.style === "magic") circle(src, SKILL_COL[e.ab?.key] ?? e.element, (act?.hit ?? 300) + 300)
         if (src.off === "relic") later(act?.hit ?? 300, () => relicGlow(src))
         const at = act?.hit ?? 300
         if (isSkill) loadArea(e.ab.key)
-        const areaOn = isSkill && !!areaFrames[e.ab.key] && tgs.length > 0
+        const areaOn = isSkill && AREA.has(e.ab.key) && !!areaFrames[e.ab.key] && tgs.length > 0
         if (areaOn) later(Math.max(0, at - AREA_LEAD), () => areaFx(e.ab.key, tgs.map(([a]) => a), src.dir))
         for (const t of act?.hits || [])
           if (t < at)
@@ -10748,6 +10979,8 @@ void main(){
           statusFrame(a, t)
           stunFrame(a, t)
           blindFrame(a, t)
+          chargeFrame(a, t)
+          ringFrame(a, t)
         }
       trails(t)
       shake *= Math.pow(0.004, dt)

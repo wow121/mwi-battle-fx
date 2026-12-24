@@ -8,7 +8,7 @@ set -eu
 MSG=$1
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
-TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 
 # the release copy (no lab / debug) is rebuilt from the dev script on every publish
 python3 -I tools/build-release.py

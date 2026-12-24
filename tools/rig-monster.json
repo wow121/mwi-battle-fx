@@ -185,7 +185,11 @@
   "tmpl": "bug"
  },
  "trial_beetle": {
-  "tmpl": "bug"
+  "tmpl": "bug",
+  "foot": [
+   205,
+   339
+  ]
  },
  "centaur_archer": {
   "tmpl": "centaur",

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         牛牛动起来（开发版）
 // @namespace    mwi-battle-fx
-// @version      0.21.98
+// @version      0.21.99
 // @license      MIT
 // @description  银河奶牛放置（开发版，带动画测试、生活测试面板和录制工具）：战斗换成杀戮尖塔式侧视舞台；生活技能浮动小窗动画；公会生活试炼与迷宫生活房间专属动画。只读游戏消息，不改游戏数据；立绘从素材 CDN 加载。
 // @match        https://www.milkywayidle.com/*
@@ -9246,14 +9246,16 @@ void main(){
         g.roundRect(-w / 2 - 1, y - 1, w + 2, 9, 2).fill({ color: 0x000000, alpha: 0.6 })
         if (f > 0) g.roundRect(-w / 2, y, w * Math.min(1, f), 7, 2).fill(c1)
       }
-      bar(16, hpF, 0xd93b3b)
-      bar(25, mp / maxMp, 0x2f6fd9)
+      // (under the name, as tall as this page's font draws it: at a fixed 16 they covered its lower half)
+      const y = a.label.visible ? Math.min(21, Math.max(16, Math.round(2 + a.label.height))) : 16
+      bar(y, hpF, 0xd93b3b)
+      bar(y + 9, mp / maxMp, 0x2f6fd9)
       // (a crowd's players carry none: a number redrawn is a new texture)
       if (!a.hpT.visible) return
       a.hpT.text = `${fmt(Math.max(0, a.hp))}/${fmt(a.maxHp)}`
-      a.hpT.position.set(0, 19.5)
+      a.hpT.position.set(0, y + 3.5)
       a.mpT.text = `${fmt(mp)}/${fmt(maxMp)}`
-      a.mpT.position.set(0, 28.5)
+      a.mpT.position.set(0, y + 12.5)
       // (numbers wider than their bar would run into the next unit's: left out, the bar still shows)
       a.hpT.alpha = a.mpT.alpha = a.hpT.width <= w + 6 ? 1 : 0
     }
