@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         牛牛动起来（开发版）
 // @namespace    mwi-battle-fx
-// @version      0.21.99
+// @version      0.22.0
 // @license      MIT
 // @description  银河奶牛放置（开发版，带动画测试、生活测试面板和录制工具）：战斗换成杀戮尖塔式侧视舞台；生活技能浮动小窗动画；公会生活试炼与迷宫生活房间专属动画。只读游戏消息，不改游戏数据；立绘从素材 CDN 加载。
 // @match        https://www.milkywayidle.com/*
@@ -436,6 +436,7 @@
     cursed_bow: "#b86bff", // curse: every landed hit stacks damage taken
     furious_spear: "#ff6a2a", // fury: every landed hit stacks accuracy / damage
     regal_sword: "#ffe27a", // parry: the holder takes an attack aimed at the party and strikes back
+    taurus_slasher: "#ffb02e", // finisher: more damage to a foe below half its HP
     griffin_bulwark: "#fff2b0", // weaken: whoever hits the holder deals less damage
   }
   const weaponOf = u => {
@@ -466,6 +467,12 @@
       } else if (h && act.effect === "damage" && (h.w === "sundering_crossbow" || h.w === "chaotic_flail") && act.targets.length > 1) flash(act, h)
       // curse / fury: any landed hit, auto attack or skill
       if (h && act.effect === "damage" && (h.w === "cursed_bow" || h.w === "furious_spear") && act.targets.some(t => t.dHP < 0)) flash(act, h)
+      // finisher: a hit on a foe that was below half its HP (marked: the rigged stage draws the finishing cut on it)
+      if (h && act.effect === "damage" && h.w === "taurus_slasher") {
+        const low = act.targets.filter(t => t.side === "m" && t.dHP < 0 && t.hp - t.dHP < t.maxHp * 0.5)
+        for (const t of low) t.finisher = true
+        if (low.length) flash(act, h)
+      }
       if (act.effect === "damage" && a?.side === "m") {
         for (const t of act.targets) {
           const g = t.side === "p" && holders.find(x => x.w === "griffin_bulwark" && x.i === t.i)
@@ -6613,7 +6620,7 @@
       const u = lab[side][i]
       const before = u.hp
       u.hp = Math.max(0, Math.min(u.maxHp, u.hp + d))
-      return { side, i, dHP: u.hp - before, hp: u.hp, maxHp: u.maxHp, died: before > 0 && u.hp <= 0, revived: before <= 0 && u.hp > 0, crit: d < 0 && Math.random() < 0.2 }
+      return { side, i, dHP: u.hp - before, hp: u.hp, maxHp: u.maxHp, died: before > 0 && u.hp <= 0, revived: before <= 0 && u.hp > 0, crit: d < 0 && Math.random() < 0.2, struck: d < 0, hits: d < 0 ? 1 : 0 }
     }
     const hitAmount = (side, i) => (Math.random() < 0.1 ? 0 : -Math.round(lab[side][i].maxHp * (0.04 + Math.random() * 0.08)))
     const show = evs => Arena.play(evs)
@@ -6648,7 +6655,9 @@
         effect = "heal"
         targets = [change(side, i, Math.round(u.maxHp * 0.15))]
       } else effect = "buff"
-      show([{ actor: { side, i }, ab, effect, style: ab?.style || u.style, element: ab?.kind === "damage" ? ab.element : u.element, targets }])
+      const evs = [{ actor: { side, i }, ab, effect, style: ab?.style || u.style, element: ab?.kind === "damage" ? ab.element : u.element, targets }]
+      procs(evs, targets, lab)
+      show(evs)
       afterTurn()
     }
     // a cleared wave respawns, a wiped party gets back up
@@ -8972,6 +8981,7 @@ void main(){
       layout()
       // the AoE art comes in the background once the stage is up (1.5 MB)
       later(1500, () => AREA.forEach(loadArea))
+      later(1500, () => units.p.some(a => weaponOf(a.u) === "taurus_slasher") && loadArea("taurus_finisher"))
       // every unit loads at once, each put up as soon as its art is in (one after another, a full fight's first showing
       // was some 90 round trips to the CDN in a row)
       await Promise.all(
@@ -11718,7 +11728,8 @@ void main(){
     // (分裂斩 keeps its own drawn crescent: the painted sheet, assets/fx/area_cleave, looked plainer)
     const AREA = new Set(["natures_veil", "toxic_pollen", "firestorm", "flame_blast", "frost_surge", "mana_spring", "rain_of_arrows", "crippling_slash", "sweep", "fracturing_impact", "meteor_shower"])
     // (painted sheets of the same shape that are not laid over a row: 龙息's jet, white to be tinted, BREATH below)
-    const SHEETS = new Set([...AREA, "dragonbreath"])
+    // and 金牛关刀's finishing cut on one foe
+    const SHEETS = new Set([...AREA, "dragonbreath", "taurus_finisher"])
     // (drawn the way they face: the art is painted for a hero striking to the right, 箭雨's arrows falling to the left:
     // mirrored for a hero, its arrows then falling the way the drawn volley's do)
     const AREA_TURN = new Set(["rain_of_arrows", "crippling_slash", "sweep", "meteor_shower"])
@@ -11762,6 +11773,68 @@ void main(){
         s.texture = fr[Math.min(7, Math.floor(p * 8))]
         if (p >= 1) s.destroy()
       })
+    }
+
+    // ----- the Lv95 weapons' effects (procs()): the weapon flares in the effect's colour -----
+    function weaponFlash(a, color) {
+      const q = a?.rig?.by.weapon
+      if (!q || a.rig.fallen || q.s.destroyed) return
+      // (the enhancement glow, where there is one, lies under the piece)
+      const sp = q.s.children.find(c => c.texture && !(a.ench || []).some(g => g.s === c))
+      const g = sp && haloOf(sp.texture)
+      if (!g) return
+      // on top of the piece (children[0] stays what it was: tipOf reads it): its glow, and the piece itself lit up
+      const add = (tex, pad, tint) => {
+        const s = new P.Sprite(tex)
+        s.pivot.set(sp.pivot.x + pad, sp.pivot.y + pad)
+        s.scale.copyFrom(sp.scale)
+        s.tint = tint
+        s.blendMode = "add"
+        s.alpha = 0
+        q.s.addChild(s)
+        return s
+      }
+      const halo = add(g.tex, g.pad, color)
+      const lit = add(sp.texture, 0, 0xffffff)
+      tween(750, p => {
+        if (halo.destroyed) return
+        const k = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8
+        halo.alpha = k
+        lit.alpha = 0.6 * k
+        if (p >= 1) halo.destroy(), lit.destroy()
+      })
+    }
+    // 金牛关刀's finisher: a painted cut of molten gold falling across the foe, landing (frame 4 of 8) with the blow
+    const FIN_DUR = 1000
+    const FIN_LEAD = 375
+    function finisherFx(a, dir, row) {
+      const fr = areaFrames.taurus_finisher
+      if (!fr) return
+      const s = new P.Sprite(fr[0])
+      s.anchor.set(0.5, 0.85)
+      s.position.set(a.x0, a.y0 + a.h * 0.04)
+      const z = (Math.max(chgH(a), a.h * 0.6) * (row ? 1.7 : 2.3)) / fr[0].height
+      s.scale.set(dir < 0 ? -z : z, z)
+      s.blendMode = "screen"
+      // (several at once, on top of the skill's own flash: dimmer, or the row went white on a pale floor)
+      const al = row ? 0.6 : 1
+      s.alpha = al
+      smokeLayer.addChild(s)
+      tween(FIN_DUR, p => {
+        if (s.destroyed) return
+        s.texture = fr[Math.min(7, Math.floor(p * 8))]
+        if (row && p > 0.375) s.alpha = al * (1 - (p - 0.375) / 0.625)
+        if (p >= 1) s.destroy()
+      })
+    }
+    function finisherLand(a, dir, row) {
+      const m = mid(a)
+      decal("crack", a.x0, a.y0, a.h * 0.6)
+      if (!many) shake = Math.max(shake, 0.8)
+      if (row) return
+      shockRing(m.x, m.y, a.h * 1.3, 0xffb02e)
+      // (no light of its own: with the painted cut's white core and the blow's flash the foe went all white)
+      emit(m.x, a.y0 - a.h * 0.15, { n: 20, tex: "streak", color: [0xffb02e, 0xff6a1a, 0xffffff], size: 0.5, speed: 560, up: 160, angle: dir > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, gravity: 700, drag: 0.08, life: 520 })
     }
 
     // ----- charged skills (CHARGED: 龙息, 流星雨): the server names the skill when its 5 s of gathering begin
@@ -12397,6 +12470,7 @@ void main(){
           continue
         }
         const isSkill = !!e.ab
+        if (e.effect !== "damage") for (const p of e.procs || []) later(300, () => weaponFlash(units[p.side]?.[p.i], p.color))
         const color = (e.ab?.key === "dragonbreath" && src && breathCol(src)[0]) || (SKILL_COL[e.ab?.key] ?? (COLOR[e.element] || COLOR.physical))
         if (e.effect === "heal" || e.effect === "regen") {
           if (src) {
@@ -12459,6 +12533,15 @@ void main(){
         if (isSkill) loadArea(e.ab.key)
         const areaOn = isSkill && AREA.has(e.ab.key) && !!areaFrames[e.ab.key] && tgs.length > 0
         if (areaOn) later(Math.max(0, at - AREA_LEAD), () => areaFx(e.ab.key, tgs.map(([a]) => a), src.dir))
+        // a Lv95 weapon's effect: the weapon flares as the blow lands (a griffin bulwark's holder is the one hit); 金牛关刀's
+        // finisher earlier, with its cut coming down
+        const fin = tgs.filter(([, tg]) => tg.finisher)
+        for (const p of e.procs || []) later(Math.max(0, at - (fin.length ? FIN_LEAD : 0)), () => weaponFlash(units[p.side]?.[p.i], p.color))
+        if (fin.length) {
+          loadArea("taurus_finisher")
+          later(Math.max(0, at - FIN_LEAD), () => fin.forEach(([a]) => finisherFx(a, src.dir, fin.length > 1)))
+          later(at, () => fin.forEach(([a]) => finisherLand(a, src.dir, fin.length > 1)))
+        }
         // earlier blows of a multi-blow action (hits: [ms, …]): a slash and a flinch, the damage lands at hit
         for (const t of act?.hits || [])
           if (t < at)
