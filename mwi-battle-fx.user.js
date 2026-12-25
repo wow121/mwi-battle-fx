@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         牛牛动起来（开发版）
 // @namespace    mwi-battle-fx
-// @version      0.22.0
+// @version      0.22.1
 // @license      MIT
 // @description  银河奶牛放置（开发版，带动画测试、生活测试面板和录制工具）：战斗换成杀戮尖塔式侧视舞台；生活技能浮动小窗动画；公会生活试炼与迷宫生活房间专属动画。只读游戏消息，不改游戏数据；立绘从素材 CDN 加载。
 // @match        https://www.milkywayidle.com/*
@@ -9573,6 +9573,9 @@ void main(){
       return { def, tex }
     }
     const FALLERS = new Set(["quad", "centaur"])
+    // blob rigs that are no jelly (two children hand in hand, a seated dragon): only this share of the template's squash and
+    // stretch, or the picture looks pulled up and down; their moves are the lean, the hop and the lunge
+    const STIFF = { gemini: 0.15, girl_gemini: 0.15, frostfire_dragon: 0.25 }
     function buildRig(a, { def, tex }) {
       // (the old body's glow filters freed with it; its body shader a.filter goes on to the new one)
       for (const h of a.halos || []) h.destroy()
@@ -9795,7 +9798,7 @@ void main(){
       R.root.rotation = (pose.r || 0) * D * a.dir
       // sq: squashed (-) or stretched (+) by that many percent, standing on its feet (a slime's hop), the width the other way
       if (R.k) {
-        const sq = (pose.a.sq || 0) / 100
+        const sq = ((pose.a.sq || 0) / 100) * (STIFF[a.kind] ?? 1)
         R.root.scale.set(R.k[0] * (1 - sq * 0.5), R.k[1] * (1 + sq))
         R.root.position.y = -R.k[2] * R.k[1] * (1 + sq)
       }
