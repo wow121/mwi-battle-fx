@@ -2,7 +2,7 @@
 // @name         牛牛动起来
 // @name:en      MWI Alive
 // @namespace    mwi-battle-fx
-// @version      0.21.99
+// @version      0.22.0
 // @license      MIT
 // @description  银河奶牛放置：把战斗区域换成杀戮尖塔式的侧视舞台（游戏原版角色形象、AI 生成的怪物立绘与地点背景，攻击、技能特效、弹道、受击、暴击、阵亡），支持普通战斗、地下城、迷宫和公会试炼（全员阵型，可缩放）。右上角按钮随时切回原版。生活技能有浮动小窗动画（采集、生产、强化、炼金，仓库取料、稀有掉落、加成信息），公会生活试炼与迷宫生活房间也有专属动画。不改游戏数据，只读游戏消息；立绘从素材 CDN 加载。
 // @description:en  Milky Way Idle: turns the battle area into a Slay-the-Spire-style side-view stage (your in-game look, AI-drawn monsters and zone backdrops; attacks, skill effects, projectiles, hits, crits, deaths) for ordinary zones, dungeons, the Labyrinth and Guild Trials (whole roster in formation, zoomable). A corner button switches back to the original view. Skilling gets a floating animated window (gathering, crafting, enhancing, alchemy; storage, rare drops, bonus info) and its own scenes for guild skilling trials and labyrinth skilling rooms. Read-only: it only listens to game messages and never changes game data; art loads from a CDN.
@@ -30,7 +30,7 @@
   const DEV = false
   const DEFAULTS = { lifeInfo: true, enabled: true, scale: 1, debug: false, stageH: 360, lookMode: "equip", assetBase: "", overlay: true, liveH: 300, guildOverlay: true, guildH: 460, life: true, lifeTown: true, lifeMin: false, lifePos: null, lifeW: 0.2, lifeWm: 0.62, trialOverlay: true, stageEngine: "rig", fxAlpha: 1, monGirl: false, quality: 0, shakeK: 1, camZoom: true }
   const DEFAULT_ASSET_BASE = "https://cdn.jsdelivr.net/gh/wow121/mwi-battle-fx@main"
-  const ASSET_REV = "8cdf29897371961192443f0f818b58bcf867183c"
+  const ASSET_REV = "4367f13d15785613705b77ad8b7c13d8c3f8286d"
   const SPIKES_LEFT = /spiked_bulwark/
   const MIRROR = "https://gh-proxy.org/https://raw.githubusercontent.com/wow121/mwi-battle-fx/"
   const MANIFEST_URLS = [
@@ -373,6 +373,7 @@
     cursed_bow: "#b86bff", // curse: every landed hit stacks damage taken
     furious_spear: "#ff6a2a", // fury: every landed hit stacks accuracy / damage
     regal_sword: "#ffe27a", // parry: the holder takes an attack aimed at the party and strikes back
+    taurus_slasher: "#ffb02e", // finisher: more damage to a foe below half its HP
     griffin_bulwark: "#fff2b0", // weaken: whoever hits the holder deals less damage
   }
   const weaponOf = u => {
@@ -402,6 +403,11 @@
         }
       } else if (h && act.effect === "damage" && (h.w === "sundering_crossbow" || h.w === "chaotic_flail") && act.targets.length > 1) flash(act, h)
       if (h && act.effect === "damage" && (h.w === "cursed_bow" || h.w === "furious_spear") && act.targets.some(t => t.dHP < 0)) flash(act, h)
+      if (h && act.effect === "damage" && h.w === "taurus_slasher") {
+        const low = act.targets.filter(t => t.side === "m" && t.dHP < 0 && t.hp - t.dHP < t.maxHp * 0.5)
+        for (const t of low) t.finisher = true
+        if (low.length) flash(act, h)
+      }
       if (act.effect === "damage" && a?.side === "m") {
         for (const t of act.targets) {
           const g = t.side === "p" && holders.find(x => x.w === "griffin_bulwark" && x.i === t.i)
@@ -7621,6 +7627,7 @@ void main(){
       for (const side of ["p", "m"]) source.units[side].forEach((u, i) => units[side].push(makeUnit(side, i, u)))
       layout()
       later(1500, () => AREA.forEach(loadArea))
+      later(1500, () => units.p.some(a => weaponOf(a.u) === "taurus_slasher") && loadArea("taurus_finisher"))
       await Promise.all(
         ["p", "m"].flatMap(side =>
           units[side].map(async a => {
@@ -10062,7 +10069,7 @@ void main(){
     }
 
     const AREA = new Set(["natures_veil", "toxic_pollen", "firestorm", "flame_blast", "frost_surge", "mana_spring", "rain_of_arrows", "crippling_slash", "sweep", "fracturing_impact", "meteor_shower"])
-    const SHEETS = new Set([...AREA, "dragonbreath"])
+    const SHEETS = new Set([...AREA, "dragonbreath", "taurus_finisher"])
     const AREA_TURN = new Set(["rain_of_arrows", "crippling_slash", "sweep", "meteor_shower"])
     const AREA_LEFT = new Set(["rain_of_arrows"])
     const AREA_DUR = 1500
@@ -10102,6 +10109,62 @@ void main(){
         s.texture = fr[Math.min(7, Math.floor(p * 8))]
         if (p >= 1) s.destroy()
       })
+    }
+
+    function weaponFlash(a, color) {
+      const q = a?.rig?.by.weapon
+      if (!q || a.rig.fallen || q.s.destroyed) return
+      const sp = q.s.children.find(c => c.texture && !(a.ench || []).some(g => g.s === c))
+      const g = sp && haloOf(sp.texture)
+      if (!g) return
+      const add = (tex, pad, tint) => {
+        const s = new P.Sprite(tex)
+        s.pivot.set(sp.pivot.x + pad, sp.pivot.y + pad)
+        s.scale.copyFrom(sp.scale)
+        s.tint = tint
+        s.blendMode = "add"
+        s.alpha = 0
+        q.s.addChild(s)
+        return s
+      }
+      const halo = add(g.tex, g.pad, color)
+      const lit = add(sp.texture, 0, 0xffffff)
+      tween(750, p => {
+        if (halo.destroyed) return
+        const k = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8
+        halo.alpha = k
+        lit.alpha = 0.6 * k
+        if (p >= 1) halo.destroy(), lit.destroy()
+      })
+    }
+    const FIN_DUR = 1000
+    const FIN_LEAD = 375
+    function finisherFx(a, dir, row) {
+      const fr = areaFrames.taurus_finisher
+      if (!fr) return
+      const s = new P.Sprite(fr[0])
+      s.anchor.set(0.5, 0.85)
+      s.position.set(a.x0, a.y0 + a.h * 0.04)
+      const z = (Math.max(chgH(a), a.h * 0.6) * (row ? 1.7 : 2.3)) / fr[0].height
+      s.scale.set(dir < 0 ? -z : z, z)
+      s.blendMode = "screen"
+      const al = row ? 0.6 : 1
+      s.alpha = al
+      smokeLayer.addChild(s)
+      tween(FIN_DUR, p => {
+        if (s.destroyed) return
+        s.texture = fr[Math.min(7, Math.floor(p * 8))]
+        if (row && p > 0.375) s.alpha = al * (1 - (p - 0.375) / 0.625)
+        if (p >= 1) s.destroy()
+      })
+    }
+    function finisherLand(a, dir, row) {
+      const m = mid(a)
+      decal("crack", a.x0, a.y0, a.h * 0.6)
+      if (!many) shake = Math.max(shake, 0.8)
+      if (row) return
+      shockRing(m.x, m.y, a.h * 1.3, 0xffb02e)
+      emit(m.x, a.y0 - a.h * 0.15, { n: 20, tex: "streak", color: [0xffb02e, 0xff6a1a, 0xffffff], size: 0.5, speed: 560, up: 160, angle: dir > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, gravity: 700, drag: 0.08, life: 520 })
     }
 
     const BREATH = { elder_dragon: [0x9a2cff, 0xffa52a], frostfire_dragon: [0x2a9cff, 0xff5414], evergreen_dragon: [0x12cc84, 0xa8f060], sky_dragon: [0x2a8cff, 0x9adcff], draco: [0xff5a1a, 0xffb830] }
@@ -10661,6 +10724,7 @@ void main(){
           continue
         }
         const isSkill = !!e.ab
+        if (e.effect !== "damage") for (const p of e.procs || []) later(300, () => weaponFlash(units[p.side]?.[p.i], p.color))
         const color = (e.ab?.key === "dragonbreath" && src && breathCol(src)[0]) || (SKILL_COL[e.ab?.key] ?? (COLOR[e.element] || COLOR.physical))
         if (e.effect === "heal" || e.effect === "regen") {
           if (src) {
@@ -10709,6 +10773,13 @@ void main(){
         if (isSkill) loadArea(e.ab.key)
         const areaOn = isSkill && AREA.has(e.ab.key) && !!areaFrames[e.ab.key] && tgs.length > 0
         if (areaOn) later(Math.max(0, at - AREA_LEAD), () => areaFx(e.ab.key, tgs.map(([a]) => a), src.dir))
+        const fin = tgs.filter(([, tg]) => tg.finisher)
+        for (const p of e.procs || []) later(Math.max(0, at - (fin.length ? FIN_LEAD : 0)), () => weaponFlash(units[p.side]?.[p.i], p.color))
+        if (fin.length) {
+          loadArea("taurus_finisher")
+          later(Math.max(0, at - FIN_LEAD), () => fin.forEach(([a]) => finisherFx(a, src.dir, fin.length > 1)))
+          later(at, () => fin.forEach(([a]) => finisherLand(a, src.dir, fin.length > 1)))
+        }
         for (const t of act?.hits || [])
           if (t < at)
             later(t, () => {
