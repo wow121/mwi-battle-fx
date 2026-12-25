@@ -38,7 +38,7 @@
   // jsDelivr's @main can lag for hours; the manifest (which pins the art commit) comes from GitHub first
   // the art commit this script was released with (publish.sh keeps it current): when raw.githubusercontent.com can't be
   // reached, its manifest on jsDelivr (never stale, unlike @main, whose commit jsDelivr resolves hours late) comes next
-  const ASSET_REV = "8cdf29897371961192443f0f818b58bcf867183c"
+  const ASSET_REV = "4367f13d15785613705b77ad8b7c13d8c3f8286d"
   // the spiked bulwark's icon and drawn piece point their spikes left, back at the holder (heroes face right): both
   // stages mirror it
   const SPIKES_LEFT = /spiked_bulwark/
